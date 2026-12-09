@@ -1,7 +1,7 @@
 """Settings: built-in defaults < kicad-manga.toml < command line.
 
     # kicad-manga.toml
-    style = "manga"          # or "minecraft"
+    style = "manga"          # or "minecraft", "rct"
     formats = ["svg", "png", "pdf"]
     png_px_per_mm = 10
     seed = 42
@@ -23,6 +23,12 @@
     camera_deg = 65          # the camera's angle above the horizon (90: straight down)
     yaw_deg = 30             # the camera turned this far from due south towards the east
     px_per_block = 16        # raster resolution: 16 shows a 16x16 pack's textures pixel for pixel
+
+    [rct]                    # the isometric theme park style
+    tile_mm = 10.16          # one tile of land per this many mm of the schematic (four 2.54 mm wire pitches)
+    px_per_tile = 64         # raster resolution: a tile's width on screen in pixels
+    coasters = true          # differential pairs as roller coasters
+    border_tiles = 3         # land around the circuit, in tiles
 """
 
 import copy
@@ -47,6 +53,12 @@ DEFAULTS = {
         'camera_deg': 65.0,
         'yaw_deg': 30.0,
         'px_per_block': 16,
+    },
+    'rct': {
+        'tile_mm': 10.16,
+        'px_per_tile': 64,
+        'coasters': True,
+        'border_tiles': 3,
     },
 }
 

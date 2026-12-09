@@ -184,6 +184,50 @@ The code is in `minecraft/`:
 - `draw.py`: the world into SVG.
 - `render.py`: the whole pipeline, and the PDF.
 
+## Theme park style
+
+`--style rct` draws the schematic as a theme park in the isometric pixel-art view of a 1990s park sim. Everything
+is drawn from scratch in code (no game assets), into one pixel-art raster with a vector text layer on top:
+
+```sh
+uv run kicad-manga board.kicad_sch -s rct            # ./board-rct.svg/.png/.pdf
+```
+
+- **Land:** the circuit and a few tiles around it become a plot of park land seen from the classic 2:1 angle, with
+  earth and rock showing at its edges. One tile is `tile_mm` (10.16 mm, four 2.54 mm wire pitches).
+- **Wires** are thin cables on little posts, so a tile holds four of them; grounds are dark, supplies warm. Where
+  two cables cross without a junction, one hops over the other.
+- **Differential pairs** (nets named ..P/..N, ..+/..-, ..DP/..DM) are roller coasters: where the two wires run side
+  by side they are the coaster's two rails, so the schematic stays exact, and the track lifts off the ground
+  between its ends. Long straights get vertical loops, corkscrews (the rails twist round each other) and airtime
+  hills; corners with room around them become helixes, and a bundle of pairs turning together becomes concentric
+  helixes. Families of pairs (SEND_..., RET_..., ...) each get one kind of coaster: steel loopers and wooden
+  coasters for the longest runs, mine trains, log flumes and bobsleds for the rest. Features sit at fixed spots
+  along the sheet, so pairs running side by side loop and climb together. Long tracks have a station and a train.
+- **Parts:** ICs are rides and stalls on a paved plot the size of their body, with the pin names painted on the plot
+  (stalls with striped roofs, carousels, big halls with towers); op amps are big-top tents, connectors entrance
+  gates with a booth per pin, resistors little barriers in their colour code, capacitors two signboards facing each
+  other, inductors and ferrites rows of bushes, LEDs lamp posts, test points balloons, supplies flag poles, grounds
+  drains, mounting holes fountains. Anything else is its own drawing raised off the ground.
+- **Around it:** footpaths link the rides, gates and coaster stations through open land, with lamps, benches and bins
+  and guests walking on them; woods of round trees and conifers, blossom trees, bushes, flowers and ponds fill the
+  rest.
+- **Windows** in the page's corners: park information (the title block), a legend, a map of the park and the
+  park's status (coasters, loops, helixes, guests...). Text uses a small pixel font of the tool's own.
+
+```toml
+style = "rct"
+[rct]
+tile_mm = 10.16
+px_per_tile = 64       # a tile's width on screen, in pixels
+coasters = true
+border_tiles = 3
+```
+
+The code is in `rct/`: `scene.py` (the schematic as geometry and nets), `raster.py` (a small z-buffered pixel
+rasteriser), `park.py` (land and cables), `parts.py`, `coaster.py`, `scenery.py`, `ui.py`, `font.py` and
+`render.py` (the pipeline and the SVG).
+
 ## Development
 
 ```sh
