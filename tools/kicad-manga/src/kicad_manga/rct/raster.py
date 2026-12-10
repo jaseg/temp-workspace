@@ -249,3 +249,31 @@ class Canvas:
                 pts = [tuple(c + a * ha * i + b * hb * j) for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
                 col = top if (top is not None and ax is U and sgn > 0) else color
                 self.face(pts, col, nrm)
+
+    def blit(self, img, left, top, depth, bias=0.0, clip=None):
+        """Draw an RGBA sprite (h, w, 4) with its top-left pixel at (left, top). depth: a number (the whole sprite
+        at one depth, like a cardboard cut-out standing at its anchor) or a function (xs, ys) -> depths."""
+        h, w = img.shape[:2]
+        ys, xs = np.nonzero(img[..., 3])
+        if xs.size == 0:
+            return
+        cols = img[ys, xs, :3]
+        xs = xs + int(round(left))
+        ys = ys + int(round(top))
+        if clip is not None:
+            keep = clip(xs + 0.5, ys + 0.5)
+            xs, ys, cols = xs[keep], ys[keep], cols[keep]
+            if xs.size == 0:
+                return
+        if callable(depth):
+            ds = np.asarray(depth(xs + 0.5, ys + 0.5), np.float32) + bias
+        else:
+            ds = np.full(xs.size, depth + bias, np.float32)
+        self._write(xs, ys, ds, cols)
+
+    def ground_depth(self, z=0.0):
+        """A depth function for sprites lying flat at height z (mm)."""
+        def f(X, Y):
+            x, y = self.unproject_ground(X, Y, z)
+            return (x + y) * COS30 / R2 + z * 0.5
+        return f

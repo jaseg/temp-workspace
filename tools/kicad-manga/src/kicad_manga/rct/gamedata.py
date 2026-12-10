@@ -9,7 +9,6 @@
   same shape as g1."""
 
 import fnmatch
-import io
 import struct
 import zipfile
 from dataclasses import dataclass
@@ -134,3 +133,133 @@ def rgba(sprite, palette):
     img[..., :3] = pal[sprite.px]
     img[..., 3] = (sprite.px != 0) * 255
     return img
+
+
+# -- object files ----------------------------------------------------------------------------------------
+
+def sawyer_chunk(data, pos=0):
+    """Decode one Sawyer chunk at pos: (bytes, position after it)."""
+    enc = data[pos]
+    n = struct.unpack_from('<I', data, pos + 1)[0]
+    src = data[pos + 5:pos + 5 + n]
+    end = pos + 5 + n
+    if enc == 0:
+        return bytes(src), end
+    if enc == 3:
+        out = bytearray(len(src))
+        code = 1
+        for i, b in enumerate(src):
+            out[i] = ((b >> code) | (b << (8 - code))) & 0xff
+            code = (code + 2) & 7
+        return bytes(out), end
+    out = _rle(src)
+    if enc == 2:
+        out = _repeat(out)
+    return bytes(out), end
+
+
+def _rle(src):
+    out = bytearray()
+    i = 0
+    n = len(src)
+    while i < n:
+        b = src[i]
+        if b & 0x80:
+            out += bytes([src[i + 1]]) * (257 - b)
+            i += 2
+        else:
+            out += src[i + 1:i + 2 + b]
+            i += 2 + b
+    return out
+
+
+def _repeat(src):
+    out = bytearray()
+    i = 0
+    n = len(src)
+    while i < n:
+        b = src[i]
+        if b == 0xFF:
+            out.append(src[i + 1])
+            i += 2
+        else:
+            count = (b & 7) + 1
+            start = len(out) + (b >> 3) - 32
+            for k in range(count):
+                out.append(out[start + k])
+            i += 1
+    return out
+
+
+class GameObject:
+    """A legacy object file (ObjData/*.DAT): its header, the decoded chunk and its sprite table."""
+
+    def __init__(self, data):
+        self.flags = struct.unpack_from('<I', data, 0)[0]
+        self.name = data[4:12].decode('latin-1').strip()
+        self.type = self.flags & 0x0f
+        self.chunk, _ = sawyer_chunk(data, 16)
+        self.images = self.find_images()
+
+    def find_images(self):
+        """The sprite table is the last thing in the chunk: find the (count, size) header that ends exactly at
+        the chunk's end."""
+        c = self.chunk
+        L = len(c)
+        for p in range(L - 8, -1, -1):
+            n, size = struct.unpack_from('<II', c, p)
+            if 0 < n < 20000 and p + 8 + 16 * n + size == L:
+                return SpriteFile(c[p:])
+        return None
+
+
+class Game:
+    """The user's game data: g1 sprites, the palette and its colour ramps, and objects by name."""
+
+    def __init__(self, paths):
+        self.src = DataSource(paths)
+        g1 = self.src.read('data/g1.dat')
+        if g1 is None:
+            raise ValueError('game data: no Data/g1.dat found in ' + ', '.join(map(str, paths)) +
+                             ' (point --data at your RCT2 folder or a zip of it)')
+        self.g1 = SpriteFile(g1)
+        pal = np.zeros((256, 3), np.uint8)
+        for i, first, cols in self.g1.palette_entries():
+            if len(cols) > 200:
+                pal[first:first + len(cols)] = cols
+                break
+        self.palette = pal
+        self._objects = {}
+
+    def ramp(self, colour):
+        """The 12 palette indices of colour (0..31), as the game's palette map for it remaps them."""
+        m = self.g1.sprite(4915 + colour).px.ravel()
+        return m[243:255]
+
+    def colour_rgb(self, colour, shade=6):
+        return tuple(int(v) for v in self.palette[self.ramp(colour)[shade]])
+
+    def object(self, name):
+        name = name.upper()
+        if name not in self._objects:
+            data = self.src.read(f'objdata/{name}.dat')
+            self._objects[name] = GameObject(data) if data is not None else None
+        return self._objects[name]
+
+    def remapped(self, sprite, primary=None, secondary=None, tertiary=None):
+        """A sprite's palette indices with the remappable ranges (243-254, 202-213, 46-57) set to colours."""
+        px = sprite.px.copy()
+        for colour, lo in ((primary, 243), (secondary, 202), (tertiary, 46)):
+            if colour is None:
+                continue
+            r = self.ramp(colour)
+            m = (sprite.px >= lo) & (sprite.px < lo + 12)
+            px[m] = r[sprite.px[m] - lo]
+        return px
+
+    def rgba(self, sprite, primary=None, secondary=None, tertiary=None):
+        px = self.remapped(sprite, primary, secondary, tertiary)
+        img = np.zeros((sprite.h, sprite.w, 4), np.uint8)
+        img[..., :3] = self.palette[px]
+        img[..., 3] = (sprite.px != 0) * 255
+        return img

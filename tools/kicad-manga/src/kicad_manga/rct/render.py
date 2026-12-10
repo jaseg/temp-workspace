@@ -101,7 +101,12 @@ class Drawer:
 def build_svg(path, cfg):
     sch = load(path)
     scene = Scene(sch)
-    park = Park(scene, cfg)
+    game = None
+    if cfg['rct'].get('data'):
+        from .gamedata import Game
+        game = Game(cfg['rct']['data'])
+        cfg['rct']['px_per_tile'] = 64          # the game's own sprite scale
+    park = Park(scene, cfg, game)
     park.ui = []
     covered = {}
     if cfg['rct'].get('coasters', True):

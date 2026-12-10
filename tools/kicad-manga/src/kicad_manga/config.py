@@ -94,5 +94,5 @@ def load(path=None):
             merge(cfg, tomllib.load(f))
         base = Path(path).resolve().parent      # pack paths are relative to the settings file
         cfg['minecraft']['packs'] = [str(base / p) for p in cfg['minecraft']['packs']]
-        cfg['rct']['data'] = [str(base / p) for p in cfg['rct']['data']]
+        cfg['rct']['data'] = [str(base / Path(p).expanduser()) for p in cfg['rct']['data']]
     return cfg

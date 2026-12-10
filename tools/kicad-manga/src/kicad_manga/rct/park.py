@@ -17,7 +17,7 @@ WIRE_Z = 0.7                               # cables hang this high on their post
 
 
 class Park:
-    def __init__(self, scene, cfg):
+    def __init__(self, scene, cfg, game=None):
         self.sc = scene
         self.cfg = cfg
         rc = cfg['rct']
@@ -36,8 +36,14 @@ class Park:
         v1 = (X1 + Y1) / (2 * R2) + self.T * COS30
         self.page_w = (u1 - u0) * self.S + 2 * self.margin
         self.page_h = (v1 - v0) * self.S + 2 * self.margin
-        origin = (self.margin - u0 * self.S, self.margin - v0 * self.S)
+        # the origin on a whole pixel, so that the tile grid lands on whole pixels like the game's
+        origin = (round((self.margin - u0 * self.S) * ppm) / ppm, round((self.margin - v0 * self.S) * ppm) / ppm)
         self.cv = Canvas(round(self.page_w * ppm), round(self.page_h * ppm), ppm, self.S, origin)
+        self.art = None
+        if game is not None:
+            from .art import Art, STEP
+            self.art = Art(self, game)
+            self.T = self.art.z(2 * STEP)
         self.overlay = []        # (kind, payload) for the vector layer
         self.rng = np.random.default_rng(cfg.get('seed', 42))
         self.stats = {}
@@ -84,6 +90,8 @@ class Park:
 
     # -- the land ---------------------------------------------------------------------
     def ground(self):
+        if self.art is not None:
+            return self.ground_art()
         cv = self.cv
         X0, Y0, W, H = self.land
         gy, gx = np.mgrid[0:cv.h, 0:cv.w]
@@ -141,6 +149,37 @@ class Park:
         # a grass lip along the top edge
         cv.line((W, Y0, -0.05), (W, H, -0.05), pal.GRASS[0], 1)
         cv.line((X0, H, -0.05), (W, H, -0.05), pal.GRASS[0], 1)
+
+    def ground_art(self):
+        """The land from the game's own tiles: grass, water a step down, paths, and rock along the plot's edges."""
+        from .art import STEP
+        art, cv, t = self.art, self.cv, self.tile
+        X0, Y0, X1, Y1 = self.land
+        cv.rgb[:] = pal.VOID
+        nx, ny = int(round((X1 - X0) / t)), int(round((Y1 - Y0) / t))
+        sc = getattr(self, 'scenery', None)
+        water = sc.water_tiles if sc is not None and getattr(sc, 'water_tiles', None) is not None \
+            else np.zeros((ny, nx), bool)
+        paths = getattr(self, 'paths', None)
+        bottom = -2 * STEP
+        for j in range(ny):
+            for i in range(nx):
+                x0, y0 = X0 + i * t, Y0 + j * t
+                if water[j, i]:
+                    art.water(x0, y0, -STEP)
+                    if i == nx - 1:
+                        art.edge(x0, y0, 'x', bottom, -STEP)
+                    if j == ny - 1:
+                        art.edge(x0, y0, 'y', bottom, -STEP)
+                    continue
+                art.grass(x0, y0)
+                if paths is not None:
+                    paths.draw_path_tile(i, j, x0, y0)
+                for side, di, dj, last in (('x', 1, 0, i == nx - 1), ('y', 0, 1, j == ny - 1)):
+                    if last:
+                        art.edge(x0, y0, side, bottom, 0)
+                    elif water[j + dj, i + di]:
+                        art.edge(x0, y0, side, -STEP, 0)
 
     # -- wires ------------------------------------------------------------------------
     def wires(self, covered):

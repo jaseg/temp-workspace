@@ -311,6 +311,10 @@ class Coasters:
         cruise = 1.6 if small else (4.0 + 2.2 * (hf % 3) + (1.5 if tr.kind == 'wooden' else 0))
         if tr.kind in ('flume', 'bobsled') and not small:
             cruise *= 0.7
+        art = self.p.art is not None
+        if art:
+            cruise = 0.0                # the game's track sits on the land; hills are built from slope pieces
+        tr.runs = []
         frames = []
         s = 0.0
         up = np.array([0.0, 0.0, 1.0])
@@ -335,6 +339,10 @@ class Coasters:
                 frames.append(Frame(np.array([A[0], A[1], 0.0]), m, up, s, 'corner'))
             feats = self.features(tr, t1 - t0, small, float(A[:2] @ np.abs(d[:2])) + t0 * float(d[0] + d[1]),
                                   float(d[0] + d[1]))
+            if art:
+                feats = [f for f in feats if f['kind'] != 'hill']
+            tr.runs.append({'i': i, 'A': A[:2].copy(), 'd': d[:2].copy(), 't0': t0, 't1': t1, 'L': L,
+                            'helix_in': i in helix, 'helix_out': (i + 1) in helix, 'feats': feats})
             n = max(1, int((t1 - t0) / STEP))
             for k in range(n + 1):
                 if i > 0 and i not in helix and k == 0:
@@ -366,7 +374,9 @@ class Coasters:
         ramp = min(max(cruise * 1.8, 3.0), s / 3)
         for f in frames:
             z = cruise
-            if f.s < ramp:
+            if art:
+                pass
+            elif f.s < ramp:
                 z = WIRE_Z + (cruise - WIRE_Z) * smooth(f.s / ramp)
             elif f.s > s - ramp:
                 z = WIRE_Z + (cruise - WIRE_Z) * smooth((s - f.s) / ramp)
@@ -380,7 +390,11 @@ class Coasters:
                     if f.tag == '':
                         f.tag = 'screw'
                         f.roll = 2 * math.pi * smooth(u)
-                if ft['kind'] == 'helix' and f.s >= ft['s0']:
+                if ft['kind'] == 'helix' and art:
+                    # up and back down within the helix, so that the track on either side stays on the land
+                    if ft['s0'] <= f.s <= ft['s1']:
+                        z += ft['rise'] * 1.6 * math.sin(math.pi * (f.s - ft['s0']) / (ft['s1'] - ft['s0']))
+                elif ft['kind'] == 'helix' and f.s >= ft['s0']:
                     # climb all the way round, then drop back down after it
                     D = max(1.0, min(24.0, s - ramp - ft['s1']))
                     if f.s <= ft['s1']:
@@ -481,6 +495,10 @@ class Coasters:
 
     # -- drawing ------------------------------------------------------------------------------
     def draw(self):
+        if self.p.art is not None:
+            from .coaster_art import TrackArt
+            TrackArt(self).draw()
+            return
         for tr in sorted(self.tracks, key=lambda t: -t.frames[0].C[2] if t.frames else 0):
             self.draw_track(tr)
 

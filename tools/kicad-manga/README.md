@@ -186,12 +186,22 @@ The code is in `minecraft/`:
 
 ## Theme park style
 
-`--style rct` draws the schematic as a theme park in the isometric pixel-art view of a 1990s park sim. Everything
-is drawn from scratch in code (no game assets), into one pixel-art raster with a vector text layer on top:
+`--style rct` draws the schematic as a theme park in the isometric pixel-art view of a 1990s park sim, into one
+pixel-art raster with a vector text layer on top. On its own it draws everything from scratch in code. Given the
+data files of your own copy of RollerCoaster Tycoon 2 (`--data`: the game folder, or a zip of it, holding
+`Data/g1.dat` and `ObjData/`), it uses the game's own sprites at the game's own scale (64 pixels per tile) for the
+land, water, footpaths with their lamps, benches and bins, trees, shrubs and flower beds, guests and coaster
+track. No game data ships with this tool or is stored by it; it is only read from where you point it.
 
 ```sh
-uv run kicad-manga board.kicad_sch -s rct            # ./board-rct.svg/.png/.pdf
+uv run kicad-manga board.kicad_sch -s rct                          # ./board-rct.svg/.png/.pdf
+uv run kicad-manga board.kicad_sch -s rct --data ~/games/rct2.zip  # with the game's sprites
 ```
+
+With the game's sprites, coaster track is the game's narrow steel track (its quarter turns are one tile, so they
+fit the pairs' corners), laid tile by tile along each pair and clipped where the pair ends, with hills built from
+its slope pieces; loops, corkscrews and helixes are still drawn in code, in the track's colours. Water, paths and
+trees sit on whole tiles, and no tree is planted where it would hide part of the circuit.
 
 - **Land:** the circuit and a few tiles around it become a plot of park land seen from the classic 2:1 angle, with
   earth and rock showing at its edges. One tile is `tile_mm` (10.16 mm, four 2.54 mm wire pitches).
@@ -222,11 +232,13 @@ tile_mm = 10.16
 px_per_tile = 64       # a tile's width on screen, in pixels
 coasters = true
 border_tiles = 3
+data = ["~/games/rct2.zip"]   # optional: your game's folder or zip (paths are relative to this file)
 ```
 
 The code is in `rct/`: `scene.py` (the schematic as geometry and nets), `raster.py` (a small z-buffered pixel
 rasteriser), `park.py` (land and cables), `parts.py`, `coaster.py`, `scenery.py`, `ui.py`, `font.py` and
-`render.py` (the pipeline and the SVG).
+`render.py` (the pipeline and the SVG). With game data: `gamedata.py` reads the game's sprite and object files,
+`art.py` places sprites in the scene, `scenery_art.py` and `coaster_art.py` lay out scenery and track from them.
 
 ## Development
 

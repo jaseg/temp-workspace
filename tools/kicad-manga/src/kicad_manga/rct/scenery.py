@@ -78,6 +78,7 @@ class Scenery:
                 for f in tr.frames[::5]:
                     self.mark_rect(f.C[0], f.C[1], f.C[0], f.C[1], tr.gauge / 2 + 2.5)
         self.dist = distance(self.occ)
+        self.circuit = self.occ.copy()      # what scenery must not hide
         self.lakes()
         self.paths()
         # what the paths took is no longer free
@@ -113,27 +114,47 @@ class Scenery:
             self.lake |= shape
             d[np.hypot(xx - i, yy - j) < r * 2.2] = 0
             n += 1
+        self.water_tiles = None
+        if self.p.art is not None:
+            self.tile_lakes()
         self.lake_dist = distance(self.lake)
         self.p.water = self       # the ground pass paints the water
+
+    def tile_lakes(self):
+        """With the game's tiles, water fills whole tiles: those mostly under a pond and clear of the circuit."""
+        t = self.p.tile
+        X0, Y0, X1, Y1 = self.p.land
+        nx, ny = int(round((X1 - X0) / t)), int(round((Y1 - Y0) / t))
+        k = t / CELL
+        wt = np.zeros((ny, nx), bool)
+        lake = np.zeros_like(self.lake)
+        for j in range(ny):
+            for i in range(nx):
+                a0, a1, b0, b1 = int(i * k), int((i + 1) * k), int(j * k), int((j + 1) * k)
+                blk = self.lake[b0:b1, a0:a1]
+                if blk.size and blk.mean() > 0.5 and not self.occ[b0:b1, a0:a1].any():
+                    wt[j, i] = True
+                    lake[b0:b1, a0:a1] = True
+        self.water_tiles = wt
+        self.lake = lake
 
     # -- footpaths -----------------------------------------------------------------------------
     def paths(self):
         """A footpath network on a half-tile grid linking the rides, stalls, gates and coaster stations, through
         open land where it can (crossing cables and tracks costs more, parts are in the way)."""
         import heapq
-        P = self.p.tile / 2
+        P = self.p.tile if self.p.art is not None else self.p.tile / 2
         self.P = P
         X0, Y0, X1, Y1 = self.p.land
-        gw, gh = int((X1 - X0) // P), int((Y1 - Y0) // P)
+        gw, gh = int(round((X1 - X0) / P)), int(round((Y1 - Y0) / P))
         self.gw, self.gh = gw, gh
         cost = np.ones((gh, gw))
         blocked = np.zeros((gh, gw), bool)
-        k = int(round(P / CELL))
+        k = P / CELL
         for j in range(gh):
             for i in range(gw):
-                blk = self.occ[j * k:(j + 1) * k, i * k:(i + 1) * k]
-                hard = self.hard[j * k:(j + 1) * k, i * k:(i + 1) * k]
-                lake = self.lake[j * k:(j + 1) * k, i * k:(i + 1) * k]
+                win = np.s_[int(j * k):int((j + 1) * k), int(i * k):int((i + 1) * k)]
+                blk, hard, lake = self.occ[win], self.hard[win], self.lake[win]
                 if hard.any() or lake.any():
                     blocked[j, i] = True
                 elif blk.any():
@@ -215,11 +236,40 @@ class Scenery:
 
     def path_cells_mask(self):
         out = np.zeros_like(self.occ)
-        k = int(round(self.P / CELL))
+        k = self.P / CELL
         js, is_ = np.nonzero(self.path)
         for j, i in zip(js, is_):
-            out[j * k:(j + 1) * k, i * k:(i + 1) * k] = True
+            out[int(j * k):int((j + 1) * k), int(i * k):int((i + 1) * k)] = True
         return out
+
+    # the game's directions 0..3 (sheet up, right, down, left) as steps on the path grid
+    DIRS = ((0, -1), (1, 0), (0, 1), (-1, 0))
+
+    def path_on(self, i, j):
+        return 0 <= i < self.gw and 0 <= j < self.gh and bool(self.path[j, i])
+
+    def draw_path_tile(self, i, j, x0, y0):
+        """A footpath tile from the game's path object, its image picked from the edges and corners it joins."""
+        if not self.path_on(i, j):
+            return
+        from .art import PATH_OFFSETS
+        edges = corners = 0
+        for d, (di, dj) in enumerate(self.DIRS):
+            if self.path_on(i + di, j + dj):
+                edges |= 1 << d
+        for d in range(4):
+            (ai, aj), (bi, bj) = self.DIRS[d], self.DIRS[(d + 1) % 4]
+            if edges >> d & 1 and edges >> ((d + 1) % 4) & 1 and self.path_on(i + ai + bi, j + aj + bj):
+                corners |= 1 << d
+        art = self.p.art
+        art.draw(self.path_object(), PATH_OFFSETS[edges | corners << 4], (x0, y0, 0.0), depth=art.flat(0.0),
+                 bias=0.01)
+
+    def path_object(self):
+        if not hasattr(self, '_path_obj'):
+            art = self.p.art
+            self._path_obj = next((n for n in ('TARMAC', 'PATHASH', 'PATHCRZY', 'PATHDIRT') if art.has(n)), None)
+        return self._path_obj
 
     def path_at(self, x, y):
         """For ground pixels: 0 none, 1 path, 2 path edge."""
@@ -259,6 +309,10 @@ class Scenery:
 
     # -- drawing ------------------------------------------------------------------------------------
     def draw(self):
+        if self.p.art is not None:
+            from .scenery_art import ArtScenery
+            ArtScenery(self).draw()
+            return
         self.furniture()
         self.trees()
         self.guests()
