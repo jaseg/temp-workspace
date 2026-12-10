@@ -75,10 +75,11 @@ class Building:
             st = STYLES[0]
         H = WALL_H * storeys
         self.walls(st, x0, y0, x1, y1, H)
+        self.gables(st, x0, y0, x1, y1, H)
         self.roof(st, x0, y0, x1, y1, H)
 
     def walls(self, st, x0, y0, x1, y1, H):
-        art, u, T = self.art, self.u, self.T
+        art, T = self.art, self.T
         cols = st['colour']
         storeys = H // WALL_H
         for side in ('back', 'left', 'front', 'right'):
@@ -99,17 +100,51 @@ class Building:
                             name = kit['window']
                     if not art.has(name):
                         name = kit['plain']
-                    # wall pieces as the game places them on each edge of a tile (see the module notes)
-                    if side == 'back':        # sheet -y edge: game -x edge, image 1, offset (0, 0)
-                        P, img, plane = (p, y0, z), 1, (0, 1, 0, y0)
-                    elif side == 'front':     # sheet +y edge: game +x edge, image 1, offset (31, 0)
-                        P, img, plane = (p, y1 - u, z), 1, (0, 1, 0, y1 - u)
-                    elif side == 'left':      # sheet -x edge: game -y edge, image 0, offset (2, 1)
-                        P, img, plane = (x0 + u, p + 2 * u, z), 0, (1, 0, 0, x0 + u)
-                    else:                     # sheet +x edge: game +y edge, image 0, offset (1, 31)
-                        P, img, plane = (x1 - u, p + u, z), 0, (1, 0, 0, x1 - u)
-                    clip = self.clip_box(x0, y0, x1, y1, -1, art.z(H) + 1, plane)
-                    art.draw(name, img, P, depth=self.plane_depth(*plane), bias=0.01, colours=cols, clip=clip)
+                    clip = self.clip_box(x0, y0, x1, y1, -1, art.z(H) + 1, self.side_plane(side, x0, y0, x1, y1))
+                    self.wall_piece(name, side, p, z, x0, y0, x1, y1, cols, clip)
+
+    def side_plane(self, side, x0, y0, x1, y1):
+        u = self.u
+        return {'back': (0, 1, 0, y0), 'front': (0, 1, 0, y1 - u), 'left': (1, 0, 0, x0 + u),
+                'right': (1, 0, 0, x1 - u)}[side]
+
+    def wall_piece(self, name, side, p, z, x0, y0, x1, y1, cols, clip):
+        """One wall piece starting at p along the given side, z up, as the game places walls on a tile's edges."""
+        u = self.u
+        if side == 'back':        # sheet -y edge: game -x edge, image 1, offset (0, 0)
+            P, img = (p, y0, z), 1
+        elif side == 'front':     # sheet +y edge: game +x edge, image 1, offset (31, 0)
+            P, img = (p, y1 - u, z), 1
+        elif side == 'left':      # sheet -x edge: game -y edge, image 0, offset (2, 1)
+            P, img = (x0 + u, p + 2 * u, z), 0
+        else:                     # sheet +x edge: game +y edge, image 0, offset (1, 31)
+            P, img = (x1 - u, p + u, z), 0
+        plane = self.side_plane(side, x0, y0, x1, y1)
+        self.art.draw(name, img, P, depth=self.plane_depth(*plane), bias=0.01, colours=cols, clip=clip)
+
+    def gables(self, st, x0, y0, x1, y1, H):
+        """The triangles under the roof at both ends of the ridge, from the building's own wall pieces cut to the
+        roof's outline."""
+        art, T = self.art, self.T
+        along_x = (x1 - x0) >= (y1 - y0)
+        zb = art.z(H)
+        slope = art.z(ROOF_RISE) / T
+        c0, c1 = (y0, y1) if along_x else (x0, x1)
+        half = (c1 - c0) / 2
+        zr = zb + slope * half
+        n = int(np.ceil((zr - zb) / art.z(WALL_H) - 1e-6))
+        kit = st
+        for side in (('left', 'right') if along_x else ('back', 'front')):
+            plane = self.side_plane(side, x0, y0, x1, y1)
+
+            def keep(X, Y, plane=plane):
+                x, y, z, _ = self.on_plane(X, Y, *plane)
+                c = y if along_x else x
+                top = zb + slope * np.minimum(c - c0, c1 - c)
+                return (z >= zb - 0.1) & (z <= top + 0.1) & (c >= c0 - 0.1) & (c <= c1 + 0.1)
+            for k, p in enumerate(self.spots(c0, c1)):
+                for f in range(n):
+                    self.wall_piece(kit['plain'], side, p, zb + f * art.z(WALL_H), x0, y0, x1, y1, st['colour'], keep)
 
     def clip_box(self, x0, y0, x1, y1, z0, z1, plane):
         """Keep the pixels whose point on plane lies within the box (a little slack)."""

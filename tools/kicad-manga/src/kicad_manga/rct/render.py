@@ -76,8 +76,11 @@ class Drawer:
             edge = tuple(int(c * 0.6) for c in back)
         parts = []
         if back is not None:
+            # net labels on a see-through banner, so that the park shows through
+            see = d['style'] in ('label', 'global', 'hier')
             parts.append(tag('rect', x=ox - 2, y=oy - 2, width=w + 4, height=hgt + 4, fill=rgb(back),
-                             stroke=rgb(edge), stroke_width=1))
+                             fill_opacity=0.55 if see else None, stroke=rgb(edge),
+                             stroke_opacity=0.7 if see else None, stroke_width=1))
         dpath = pfont.path(text, 'left' if hj == 'left' else ('right' if hj == 'right' else 'center'))
         parts.append(tag('path', d=dpath, transform=f'translate({num(ox)} {num(oy)})', fill=rgb(fill),
                          stroke=rgb(outline), stroke_width=1.6 if back is None else 0, stroke_linejoin='miter',

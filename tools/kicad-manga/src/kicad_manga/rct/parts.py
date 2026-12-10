@@ -115,7 +115,7 @@ class Parts:
         if self.p.art is not None:
             from .building_art import Building
             area = w * d
-            storeys = 2 if area > 700 else 1
+            storeys = 2 if area > 700 and not self.second_storey_hides(s, (bx0, by0, bx1, by1)) else 1
             b = Building(self.p)
             b.draw(bx0, by0, bx1, by1, pal.h(s.value or s.lib_id), storeys)
             along_x = w >= d
@@ -135,6 +135,41 @@ class Parts:
             self.hall(bx0, by0, bx1, by1, c1, c2, s)
         else:
             self.stall(bx0, by0, bx1, by1, c1, c2)
+
+    def second_storey_hides(self, sym, rect):
+        """Would raising the building at rect by a storey hide a cable, label, part or coaster behind it? A point
+        is hidden by a wall top at height h when it lies up to h * cos30 * sqrt 2 behind the building along the
+        view (towards -x, -y); the second storey (and the roof on it) covers the band between one storey's reach
+        and two storeys' reach plus the roof."""
+        import math as m
+        art = self.p.art
+        x0, y0, x1, y1 = rect
+        lift = m.cos(m.radians(30)) * m.sqrt(2)
+        half = min(x1 - x0, y1 - y0) / 2
+        roof = half * art.z(32) / self.p.tile
+        t1 = art.z(32) * lift
+        t2 = (art.z(64) + roof) * lift
+
+        def hidden(qx, qy):
+            lo = max(x0 - qx, y0 - qy, t1)
+            hi = min(x1 - qx, y1 - qy, t2)
+            return lo <= hi
+        pts = []
+        for sg in self.sc.segs:
+            n = max(1, int(m.dist(sg.a, sg.b)))
+            pts += [(sg.a[0] + (sg.b[0] - sg.a[0]) * k / n, sg.a[1] + (sg.b[1] - sg.a[1]) * k / n) for k in range(n + 1)]
+        for t in self.sc.texts:
+            pts.append(t.pos)
+        for o in self.sc.symbols:
+            if o is sym:
+                continue
+            bx0, by0, bx1, by1 = o.bbox
+            pts += [(bx0, by0), (bx1, by0), (bx0, by1), (bx1, by1), ((bx0 + bx1) / 2, (by0 + by1) / 2)]
+        co = getattr(self.p, 'coasters', None)
+        if co is not None:
+            for tr in co.tracks:
+                pts += [tuple(f.C[:2]) for f in tr.frames[::10]]
+        return any(hidden(qx, qy) for qx, qy in pts)
 
     def stall(self, x0, y0, x1, y1, c1, c2):
         """Walls, and a hipped roof in stripes of two colours."""
