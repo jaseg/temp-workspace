@@ -185,6 +185,33 @@ class Park:
                 cv.line((p[0] - d[0] * .8, p[1] - d[1] * .8, 0.5), (p[0] + d[0] * .8, p[1] + d[1] * .8, 0.5),
                         (210, 40, 40), 2)
 
+    def graphics(self):
+        """The sheet's own drawings (lines, boxes, circles, arcs, Béziers): low fences along their outline, in the
+        line's colour if it has one, with a bed of flowers inside filled shapes."""
+        cv = self.cv
+        for kind, pts, col, filled in self.sc.graphics:
+            rail = col and tuple(int(col[i:i + 2], 16) for i in (1, 3, 5)) or (236, 228, 210)
+            if filled and len(pts) > 3:
+                from .parts import is_convex
+                ring = pts[:-1] if math.dist(pts[0], pts[-1]) < 1e-6 else pts
+                if is_convex(ring):
+                    cv.prism(ring, 0, 0.15, (120, 84, 56), (100, 70, 46))
+            # posts every 1.27 mm of length, two rails
+            acc = 0.0
+            for a, b in zip(pts, pts[1:]):
+                L = math.dist(a, b)
+                if L < 1e-6:
+                    continue
+                n = int((acc + L) / 1.27)
+                k0 = int(acc / 1.27)
+                for k in range(k0 + 1, n + 1):
+                    t = (k * 1.27 - acc) / L
+                    x, y = a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t
+                    cv.line((x, y, 0), (x, y, 1.3), shade(rail, .7), 1)
+                acc += L
+                for z in (0.6, 1.2):
+                    cv.line((a[0], a[1], z), (b[0], b[1], z), rail, 1)
+
     def pin_wire(self, p, z=WIRE_Z):
         col = self.net_colour(p.net) if p.net != -1 else (200, 200, 200)
         a, b = p.a, p.b

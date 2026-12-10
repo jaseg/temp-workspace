@@ -6,7 +6,7 @@ import re
 from dataclasses import dataclass, field
 
 from ..circuit import UF, prop_value, ref_prefix, shape_points, unit_graphics
-from ..kicad import at, font, hidden, justify, lib_symbols, paper_size, rotation, xy
+from ..kicad import at, fill, font, hidden, justify, lib_symbols, paper_size, rotation, stroke, xy
 
 GROUND = re.compile(r'GND|EARTH|VSS|^0V$|CHASSIS', re.I)
 SUPPLY = re.compile(r'^\+|VCC|VDD|VBUS|VBAT|^V[0-9]|[0-9]V[0-9]*$', re.I)
@@ -101,6 +101,7 @@ class Scene:
         self.junctions = [xy(j.at) for j in sch.junctions]
         self.no_connects = [xy(n.at) for n in sch.no_connects]
         self.net_names = {}
+        self.graphics = []      # (kind, [points], stroke colour or None, filled)
         self.build()
 
     def lib(self, sym):
@@ -124,11 +125,29 @@ class Scene:
         self.labels()
         for s in self.symbols:
             self.fields(s)
+        self.sheet_graphics()
         for t in self.sch.texts:
             if self.inside(xy(t.at)) and t.text.strip():
                 size, *_ = font(t)
                 h, v = justify(t)
                 self.texts.append(Text(t.text, xy(t.at), rotation(t), size, h, v, 'note'))
+
+    def sheet_graphics(self):
+        """Lines, boxes, circles, arcs and Béziers drawn on the sheet, as polylines."""
+        sch = self.sch
+        items = [('polyline', g) for g in sch.polylines] + [('rectangle', g) for g in sch.rectangles] + \
+            [('circle', g) for g in sch.circles] + [('arc', g) for g in sch.arcs] + \
+            [('bezier', g) for g in sch.beziers]
+        for ra in getattr(sch, 'rule_areas', []) or []:
+            if ra.polyline is not None and ra.polyline.points:
+                items.append(('rule_area', ra.polyline))
+        for kind, g in items:
+            pts = shape_polyline(kind, g)
+            if len(pts) < 2:
+                continue
+            _, _, col = stroke(g)
+            ftype, _ = fill(g)
+            self.graphics.append((kind, pts, col, ftype not in ('none', None)))
 
     def nets(self):
         """Union wires, pins, labels and power symbols into nets."""
@@ -257,6 +276,8 @@ class Scene:
                     s.rects.append((min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1)))
                 elif kind == 'polyline':
                     (s.polys if (ftype != 'none' and len(pts) > 2) else s.lines).append(pts)
+                elif kind == 'bezier' or kind == 'arc':
+                    s.lines.append(shape_polyline(kind, g, xf))
                 elif kind == 'circle':
                     s.circles.append((*pts[0], float(g.radius or 1)))
                     r = float(g.radius or 1)
@@ -360,3 +381,51 @@ class Scene:
                         pairs[(net, by_name[other])] = name[:-len(pos)].rstrip('_')
                         break
         return pairs
+
+
+def bezier_points(p, n=24):
+    out = []
+    for k in range(n + 1):
+        t = k / n
+        a = [(1 - t) ** 3, 3 * (1 - t) ** 2 * t, 3 * (1 - t) * t * t, t ** 3]
+        out.append((sum(w * q[0] for w, q in zip(a, p)), sum(w * q[1] for w, q in zip(a, p))))
+    return out
+
+
+def arc_points(s, m, e, n=24):
+    (x1, y1), (x2, y2), (x3, y3) = s, m, e
+    d = 2 * (x1 * (y2 - y3) + x2 * (y3 - y1) + x3 * (y1 - y2))
+    if abs(d) < 1e-9:
+        return [s, e]
+    ux = ((x1 ** 2 + y1 ** 2) * (y2 - y3) + (x2 ** 2 + y2 ** 2) * (y3 - y1) + (x3 ** 2 + y3 ** 2) * (y1 - y2)) / d
+    uy = ((x1 ** 2 + y1 ** 2) * (x3 - x2) + (x2 ** 2 + y2 ** 2) * (x1 - x3) + (x3 ** 2 + y3 ** 2) * (x2 - x1)) / d
+    r = math.hypot(x1 - ux, y1 - uy)
+    a1, a2, a3 = (math.atan2(y - uy, x - ux) for x, y in (s, m, e))
+    # go from a1 to a3 the way that passes a2
+    span = (a3 - a1) % (2 * math.pi)
+    if (a2 - a1) % (2 * math.pi) > span:
+        span -= 2 * math.pi
+    return [(ux + r * math.cos(a1 + span * k / n), uy + r * math.sin(a1 + span * k / n)) for k in range(n + 1)]
+
+
+def shape_polyline(kind, g, xf=None):
+    """A graphic item as a list of points (closed shapes end where they start)."""
+    tf = (lambda p: tuple(map(float, xf(*p)))) if xf else (lambda p: p)
+    if kind in ('polyline', 'rule_area'):
+        pts = [xy(q) for q in (g.points if hasattr(g, 'points') and g.points is not None else g.pts)]
+    elif kind == 'rectangle':
+        (x0, y0), (x1, y1) = xy(g.start), xy(g.end)
+        pts = [(x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0)]
+    elif kind == 'circle':
+        (cx, cy), r = xy(g.center), float(g.radius or 1)
+        pts = [(cx + r * math.cos(2 * math.pi * k / 32), cy + r * math.sin(2 * math.pi * k / 32)) for k in range(33)]
+    elif kind == 'arc':
+        pts = arc_points(xy(g.start), xy(g.mid), xy(g.end))
+    elif kind == 'bezier':
+        p = [xy(q) for q in g.points]
+        if len(p) < 4:
+            return p
+        pts = bezier_points(p[:4])
+    else:
+        return []
+    return [tf(p) for p in pts]

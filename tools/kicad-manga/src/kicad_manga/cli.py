@@ -33,15 +33,20 @@ from .render import build_svg, write_pdf, write_png
               help='Drawing style (default: manga).')
 @click.option('--pack', 'packs', multiple=True, type=click.Path(exists=True, path_type=Path),
               help='Minecraft resource pack (.zip or folder), repeatable; the first one given wins.')
+@click.option('--data', 'data', multiple=True, type=click.Path(exists=True, path_type=Path),
+              help='rct style: game data folder or zip (RCT2 install with Data/g1.dat and ObjData, OpenRCT2 data '
+                   'folder), repeatable.')
 @click.option('--font-dir', type=click.Path(file_okay=False, path_type=Path),
               help='Where the fonts are (default: downloaded once into ~/.cache/kicad-manga/fonts).')
 def main(schematic, output, config_file, formats, dpmm, title, subtitle, kicker, bubble, seed, no_decorations,
-         no_characters, style, packs, font_dir):
+         no_characters, style, packs, data, font_dir):
     cfg = config.load(config.find(schematic, config_file))
     if style:
         cfg['style'] = style
     if packs:
         cfg['minecraft']['packs'] = [str(p) for p in packs]
+    if data:
+        cfg['rct']['data'] = [str(p) for p in data]
     if formats:
         cfg['formats'] = list(formats)
     if dpmm:

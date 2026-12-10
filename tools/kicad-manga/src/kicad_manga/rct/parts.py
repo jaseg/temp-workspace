@@ -338,22 +338,41 @@ class Parts:
                 self.cv.box(x0 - .01, ya, 0, x1 + .01, ya + .36, h + .02, c)
 
     def draw_cap(self, s):
+        """A little chip capacitor bridging the gap between its pins: a tan body with metal ends, and the two
+        plates standing up out of it as boards, so it never reads as a break in the cable."""
         self.pins(s)
-        boards = [l for l in s.lines + s.polys if len(l) >= 2]
-        col = (60, 150, 200) if 'pol' not in s.lib_id.lower() else (60, 80, 170)
-        if not boards:
+        plates = [l for l in s.lines + s.polys if len(l) >= 2 and math.dist(l[0], l[-1]) > 0.3]
+        if len(s.pins) != 2:
             return self.draw_other(s)
-        for l in boards:
-            a, b = l[0], l[-1]
-            if math.dist(a, b) < 0.3:
-                continue
-            x0, x1 = sorted((a[0], b[0]))
-            y0, y1 = sorted((a[1], b[1]))
-            pad = 0.18
-            self.cv.box(x0 - pad, y0 - pad, 0, x1 + pad, y1 + pad, 2.4, shade(col, 1.1), col)
-            # posts
-            for p in (a, b):
-                self.cv.line((p[0], p[1], 0), (p[0], p[1], 2.6), (90, 80, 70), 1)
+        a, b = s.pins[0].b, s.pins[1].b
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        L = math.hypot(dx, dy) or 1
+        ux, uy = dx / L, dy / L
+        px, py = -uy, ux
+        w = 1.0
+        if plates:
+            w = max(math.dist(l[0], l[-1]) for l in plates) / 2
+        polar = 'pol' in s.lib_id.lower()
+        body = (196, 160, 110) if not polar else (54, 70, 150)
+        metal = (200, 204, 210)
+        h = 1.1
+
+        def blk(t0, t1, col, hh):
+            pts = [(a[0] + ux * t0 + px * w, a[1] + uy * t0 + py * w), (a[0] + ux * t1 + px * w, a[1] + uy * t1 + py * w),
+                   (a[0] + ux * t1 - px * w, a[1] + uy * t1 - py * w), (a[0] + ux * t0 - px * w, a[1] + uy * t0 - py * w)]
+            xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+            self.cv.box(min(xs), min(ys), 0, max(xs), max(ys), hh, col)
+        e = min(0.45, L * 0.3)
+        blk(-0.3, e, metal, h)
+        blk(e, L - e, body, h)
+        blk(L - e, L + 0.3, metal, h)
+        # the two plates as boards on top
+        col = (60, 150, 200) if not polar else (230, 230, 240)
+        for l in plates:
+            p0, p1 = l[0], l[-1]
+            x0, x1 = sorted((p0[0], p1[0]))
+            y0, y1 = sorted((p0[1], p1[1]))
+            self.cv.box(x0 - .12, y0 - .12, h, x1 + .12, y1 + .12, h + 0.7, shade(col, 1.1), col)
 
     def draw_ind(self, s):
         self.pins(s)

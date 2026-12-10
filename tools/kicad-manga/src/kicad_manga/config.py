@@ -29,6 +29,7 @@
     px_per_tile = 64         # raster resolution: a tile's width on screen in pixels
     coasters = true          # differential pairs as roller coasters
     border_tiles = 3         # land around the circuit, in tiles
+    data = []                # your game data: RCT2 folder/zip (Data/g1.dat, ObjData) and OpenRCT2's data folder
 """
 
 import copy
@@ -59,6 +60,7 @@ DEFAULTS = {
         'px_per_tile': 64,
         'coasters': True,
         'border_tiles': 3,
+        'data': [],
     },
 }
 
@@ -92,4 +94,5 @@ def load(path=None):
             merge(cfg, tomllib.load(f))
         base = Path(path).resolve().parent      # pack paths are relative to the settings file
         cfg['minecraft']['packs'] = [str(base / p) for p in cfg['minecraft']['packs']]
+        cfg['rct']['data'] = [str(base / p) for p in cfg['rct']['data']]
     return cfg
