@@ -119,6 +119,7 @@ def build_svg(path, cfg):
     scenery.plan()
     park.ground()
     park.wires(covered)
+    park.sheet_texts()
     park.graphics()
     Parts(park).draw()
     if getattr(park, 'coasters', None):

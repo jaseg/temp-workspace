@@ -258,6 +258,19 @@ class Park:
         self.cv.line((a[0], a[1], z), (b[0], b[1], z), col, 1)
 
     # -- text overlay ------------------------------------------------------------------
+    def sheet_texts(self):
+        """Net labels (a little signpost at the label's anchor, the name on a banner in the net's colour) and the
+        sheet's free text notes."""
+        for t in self.sc.texts:
+            if t.kind in ('label', 'global', 'hier'):
+                x, y = t.pos
+                col = self.net_colour(t.net) if t.net != -1 else (200, 200, 200)
+                self.cv.line((x, y, 0), (x, y, WIRE_Z + 0.9), (90, 70, 50), 1)
+                self.cv.box(x - .25, y - .25, WIRE_Z + 0.9, x + .25, y + .25, WIRE_Z + 1.3, col)
+                self.text(t.text, t.pos, t.angle, t.size, t.h, t.v, t.kind, z=WIRE_Z, net=t.net)
+            else:
+                self.text(t.text, t.pos, t.angle, t.size, t.h, t.v, 'note', z=0.0)
+
     def text(self, text, pos, angle, size, h='left', v='center', style='label', z=0.0, net=-1, back=None):
         if not text:
             return

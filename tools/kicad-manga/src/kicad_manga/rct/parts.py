@@ -46,6 +46,13 @@ class Parts:
         return s.bbox
 
     def fields(self, s):
+        if s.kind == 'power':
+            # the supply's name right at the foot of its flag pole (or next to its drain)
+            q = s.pins[0] if s.pins else None
+            x, y = (q.a if q else s.pos)
+            for t in s.texts:
+                self.p.text(t.text, (x + 1.1, y + 1.1), 0, t.size, 'left', 'center', t.kind, z=0.2)
+            return
         for t in s.texts:
             style = t.kind
             self.p.text(t.text, t.pos, t.angle, t.size, t.h, t.v, style, z=0.3)
@@ -105,6 +112,19 @@ class Parts:
             bx0, bx1 = cx - 1.5, cx + 1.5
             by0, by1 = cy - 1.5, cy + 1.5
         w, d = bx1 - bx0, by1 - by0
+        if self.p.art is not None:
+            from .building_art import Building
+            area = w * d
+            storeys = 2 if area > 700 else 1
+            b = Building(self.p)
+            b.draw(bx0, by0, bx1, by1, pal.h(s.value or s.lib_id), storeys)
+            along_x = w >= d
+            zs = self.p.art.z(32 * storeys) * 0.75
+            if along_x:
+                self.p.text(s.value or s.ref, ((bx0 + bx1) / 2, by1), 0, 1.6, 'center', 'bottom', 'sign', z=zs)
+            else:
+                self.p.text(s.value or s.ref, (bx1, (by0 + by1) / 2), 90, 1.6, 'center', 'bottom', 'sign', z=zs)
+            return
         hsh = pal.h(s.ref + s.lib_id)
         c1 = pal.BRIGHT[hsh % len(pal.BRIGHT)]
         c2 = pal.WHITE if hsh % 3 else pal.BRIGHT[(hsh // 7) % len(pal.BRIGHT)]

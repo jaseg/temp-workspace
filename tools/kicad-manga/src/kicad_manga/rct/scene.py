@@ -130,7 +130,7 @@ class Scene:
             if self.inside(xy(t.at)) and t.text.strip():
                 size, *_ = font(t)
                 h, v = justify(t)
-                self.texts.append(Text(t.text, xy(t.at), rotation(t), size, h, v, 'note'))
+                self.texts.append(Text(t.text.replace('\\n', '\n'), xy(t.at), rotation(t), size, h, v, 'note'))
 
     def sheet_graphics(self):
         """Lines, boxes, circles, arcs and Béziers drawn on the sheet, as polylines."""
@@ -413,6 +413,8 @@ def shape_polyline(kind, g, xf=None):
     tf = (lambda p: tuple(map(float, xf(*p)))) if xf else (lambda p: p)
     if kind in ('polyline', 'rule_area'):
         pts = [xy(q) for q in (g.points if hasattr(g, 'points') and g.points is not None else g.pts)]
+        if kind == 'rule_area' and len(pts) > 2 and math.dist(pts[0], pts[-1]) > 1e-6:
+            pts.append(pts[0])        # a rule area is always a closed outline
     elif kind == 'rectangle':
         (x0, y0), (x1, y1) = xy(g.start), xy(g.end)
         pts = [(x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0)]

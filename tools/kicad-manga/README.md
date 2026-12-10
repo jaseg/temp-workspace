@@ -190,8 +190,10 @@ The code is in `minecraft/`:
 pixel-art raster with a vector text layer on top. On its own it draws everything from scratch in code. Given the
 data files of your own copy of RollerCoaster Tycoon 2 (`--data`: the game folder, or a zip of it, holding
 `Data/g1.dat` and `ObjData/`), it uses the game's own sprites at the game's own scale (64 pixels per tile) for the
-land, water, footpaths with their lamps, benches and bins, trees, shrubs and flower beds, guests and coaster
-track. No game data ships with this tool or is stored by it; it is only read from where you point it.
+land, water, footpaths with their lamps, benches and bins, trees, shrubs and flower beds, guests, coaster
+track, and the ICs' buildings: walls and roofs from the game's brick, Georgian and Tudor building kits, laid round
+each IC's body (two storeys for big ones, Tudor houses on a brick ground floor), with the part's value on a sign
+over the door. No game data ships with this tool or is stored by it; it is only read from where you point it.
 
 ```sh
 uv run kicad-manga board.kicad_sch -s rct                          # ./board-rct.svg/.png/.pdf
@@ -238,7 +240,8 @@ data = ["~/games/rct2.zip"]   # optional: your game's folder or zip (paths are r
 The code is in `rct/`: `scene.py` (the schematic as geometry and nets), `raster.py` (a small z-buffered pixel
 rasteriser), `park.py` (land and cables), `parts.py`, `coaster.py`, `scenery.py`, `ui.py`, `font.py` and
 `render.py` (the pipeline and the SVG). With game data: `gamedata.py` reads the game's sprite and object files,
-`art.py` places sprites in the scene, `scenery_art.py` and `coaster_art.py` lay out scenery and track from them.
+`art.py` places sprites in the scene, `scenery_art.py`, `coaster_art.py` and `building_art.py` lay out scenery,
+track and buildings from them.
 
 ## Development
 
