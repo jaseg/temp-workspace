@@ -11,8 +11,15 @@ Two boards:
 
 The schematics are generated from Python (`gen/`). `make` regenerates them and checks that the
 netlist KiCad extracts from each `.kicad_sch` is identical to the generator's model. KiCad 7 has no
-command-line ERC, so ERC still needs to be run once in the GUI. Every pin is connected by net label;
-there are no drawn wires between parts.
+command-line ERC, so ERC still needs to be run once in the GUI.
+
+The sheets are drawn with wires: each functional block is framed and titled, signals run left to
+right, every decoupling capacitor hangs on the wire of the pin group it belongs to, and notes, rail
+tables and a power-sequence sketch sit next to the circuits they explain. Net labels are used only
+where a wire would have to cross a bundle: the ESD arrays, `CAM_EN`, `XCLR` to the oscillator and
+`MOD_RESET_N`. The carrier shows the module socket as one symbol unit per interface, placed in the
+block that uses it, plus a system overview. Because connectivity now depends on where the wires end,
+the netlist check above is what guards against a missed connection.
 
 ## Architecture
 
@@ -42,7 +49,8 @@ IMX678 head B --4-lane CSI-2, I2C8--/   ISP x2, encoder     \-- USB 3.1 Gen 1 de
 - **Rails:** 1.1 V (buck, 175 mA max), 1.8 V (LDO, 5 mA), 3.3 V analog (86 mA max). The host only
   supplies 3.3 V, so the analog rail is made by boosting to 5 V and regulating down with a low-noise LDO.
 - **Sequencing:** an LM3880 turns the rails on in the order the datasheet requires (1.1 -> 1.8 -> 3.3 V)
-  and off in reverse.
+  and off in reverse. The 5 V boost runs whenever 3.3 V is present; the analog rail itself is switched
+  by its LDO.
 - **Reset:** XCLR is pulled up from the 3.3 V analog rail through a divider, so it cannot be released
   before the last rail is up. The host can hold it low.
 - **Clock:** 37.125 MHz oscillator, enabled by XCLR, because the datasheet wants the clock to start
@@ -55,6 +63,7 @@ IMX678 head B --4-lane CSI-2, I2C8--/   ISP x2, encoder     \-- USB 3.1 Gen 1 de
 
 - **Module socket:** TE 2309413-1 (260-pin DDR4 SO-DIMM).
 - **Camera A:** MIPI_CSI0_RX, I2C5, CAM1 enable/reset. **Camera B:** MIPI_DPHY1_RX, I2C8, CAM2 enable/reset.
+  The enable pull-down is on the sensor head, not on the carrier.
 - **USB-C data port:** both SuperSpeed lane pairs go straight to the module's Type-C PHY; an FUSB302B
   on I2C6 reports plug orientation.
 - **HDMI:** 220 nF coupling, 499R pull-downs through a FET, ESD arrays, DDC/HPD/CEC level shifters,
