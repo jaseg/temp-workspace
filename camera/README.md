@@ -1,6 +1,6 @@
 # Dual IMX678 camera with HDMI and USB 3 output
 
-Status: **schematics drafted, not reviewed, no layout yet.** Nothing here has been built.
+Status: **schematics drafted; sensor head layout is a first pass; carrier not laid out. Nothing is reviewed or built.**
 
 Two boards:
 
@@ -59,6 +59,40 @@ IMX678 head B --4-lane CSI-2, I2C8--/   ISP x2, encoder     \-- USB 3.1 Gen 1 de
   shifters, so the host side may be 1.8 V (NX5) or 3.3 V (Raspberry Pi).
 - **Straps:** master mode, I2C address 0x1A; DNP resistors allow other settings.
 
+### Layout
+
+`sensor/sensor.kicad_pcb`, 38 x 38 mm, four layers, M2 holes on a 34 mm square. It is built by
+`gen/sensor_pcb.py` (`make sensor-pcb`), so placement and the critical routes are written down as
+coordinates with the sensor centre as origin. Layer plots are in `sensor/plots/`.
+
+- **Front:** the sensor only, so a lens mount can sit flat on the board. Three CSI pairs, the control
+  buses and ground.
+- **Inner 1:** unbroken ground.
+- **Inner 2:** supply areas (1.1 V under the sensor, 3.3 V along the left and top), the analog supply
+  trunks and one CSI pair; ground elsewhere.
+- **Back:** every other part. The decoupling capacitors sit directly under the sensor, each between
+  a supply via and a ground via on the 1 mm land grid. The FFC connector is at the bottom edge, 5 mm
+  right of centre, so that the CSI lands face it.
+- **CSI:** 0.2 mm tracks at 0.4 mm centres (about 100 ohm differential over a 0.21 mm prepreg by the
+  IPC formula), 0.127 mm between lands. The sensor's lane order differs from the connector's, so D1
+  runs on inner 2 and D2 on the back; D0, D3 and the clock stay on the front.
+- **Rules:** 0.127 mm track and clearance, 0.45 / 0.2 mm vias, no via-in-pad. KiCad's rule check
+  reports no errors and no unconnected items.
+- **Routing:** CSI, buses, supply trunks and fan-out are placed by hand in the script. The remaining
+  short nets are drawn by a small grid router (`gen/maze.py`); they are correct by rule check but not
+  tidy.
+
+Known limits of this first pass:
+
+1. **Pair lengths are not matched.** Within a pair, N is about 1.2 mm longer than P in four lanes
+   (0.4 mm in D2) because the two lands sit on different rows; that is roughly 8 ps. Lanes are
+   8.6 to 12.4 mm long, against 9.5 / 10.7 mm for the clock. Both are probably inside D-PHY limits at
+   this rate but have not been checked against the budget or compensated.
+2. **Impedance** comes from a formula, not from the board maker's stackup calculator.
+3. **Optical centre** is taken to be the package centre; the datasheet drawing has to confirm it.
+4. **Not checked:** connector and lens-mount mechanics, courtyard against a specific lens holder,
+   thermal behaviour, and nothing has been built.
+
 ## Carrier
 
 - **Module socket:** TE 2309413-1 (260-pin DDR4 SO-DIMM).
@@ -74,7 +108,7 @@ IMX678 head B --4-lane CSI-2, I2C8--/   ISP x2, encoder     \-- USB 3.1 Gen 1 de
   1.8 V LDO for pull-ups.
 - **Other:** debug UART header, maskrom / reset / power buttons, power LED, fan header.
 
-## Open items before layout
+## Open items
 
 Still open:
 
@@ -115,6 +149,8 @@ Closed:
 - `gen/kisch.py` – schematic writer, `gen/sensor_board.py`, `gen/carrier_board.py` – the designs,
   `gen/nx5_pinmap.py` – module pin map, `gen/verify.py` – netlist check,
   `gen/footprint_sodimm.py` – module socket footprint.
+- `gen/sensor_pcb.py` – sensor head layout, `gen/kipcb.py` – board writer, `gen/maze.py` – grid
+  router for the non-critical nets, `gen/drc.py` – rule check.
 - `lib/camera.pretty/` – IMX678 land pattern (132 lands, from the Sony package outline) and the
   SO-DIMM socket footprint.
 - `*/…_bom.csv`, `*/….pdf` – generated BOM and schematic print.

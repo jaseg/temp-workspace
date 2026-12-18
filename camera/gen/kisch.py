@@ -6,7 +6,9 @@ labels. verify.py then checks that the netlist KiCad extracts from the
 drawing groups the pins exactly as the intent says, so a missing or
 misplaced wire is caught.
 """
+import json
 import math
+import os
 import re
 import uuid
 import csv
@@ -515,6 +517,10 @@ class Schematic:
         open(path, "w").write(dump(doc) + "\n")
 
     def write_project(self, path):
+        if os.path.exists(path) and "board" in (old := json.load(open(path))):
+            old["sheets"] = [[self.root, ""]]      # a project that already holds board rules keeps them
+            json.dump(old, open(path, "w"), indent=2, sort_keys=True)
+            return
         open(path, "w").write('{\n  "meta": {"filename": "%s.kicad_pro", "version": 1},\n'
                               '  "sheets": [["%s", ""]]\n}\n' % (self.name, self.root))
 
