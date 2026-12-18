@@ -90,7 +90,7 @@ def build():
     s.rails = {"AVDD", "DVDD", "OVDD"}
     imx = imx678_symbol()
     FB = dict(lcsc="C14709", mpn="BLM18PG121SN1D")
-    FET = dict(value="DMG1012T", fp="Package_TO_SOT_SMD:SOT-523", mpn="DMG1012T-7", rot=270, txt=(2.2, -6.4))
+    FET = dict(value="DMG1012T", fp="Package_TO_SOT_SMD:SOT-523", lcsc="C20512", mpn="DMG1012T-7", rot=270, txt=(2.2, -6.4))
 
     # =================================================================== sensor, clock, host connector
     s.block(15, 15, 300, 207, "1  IMAGE SENSOR, CLOCK AND HOST CONNECTOR",

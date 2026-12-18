@@ -140,6 +140,25 @@ METRIC = {"0201": "0603Metric", "0402": "1005Metric", "0603": "1608Metric",
           "0805": "2012Metric", "1206": "3216Metric"}
 
 
+# Generic passives: (kind, value, size) -> (LCSC number, manufacturer part). Each was looked up on
+# LCSC and was in stock when chosen; resistors are 1 %, capacitors X5R / X7R (10n: C0G).
+PASSIVES = {
+    ("R", "0R", "0402"): ("C17168", "0402WGF0000TCE"), ("R", "0R", "0603"): ("C21189", "0603WAF0000T5E"),
+    ("R", "33R", "0402"): ("C25105", "0402WGF330JTCE"), ("R", "1k", "0402"): ("C11702", "0402WGF1001TCE"),
+    ("R", "1.2k", "0402"): ("C25862", "0402WGF1201TCE"), ("R", "1.8k", "0402"): ("C25871", "0402WGF1801TCE"),
+    ("R", "4.7k", "0402"): ("C25900", "0402WGF4701TCE"), ("R", "5.1k", "0402"): ("C25905", "0402WGF5101TCE"),
+    ("R", "10k", "0402"): ("C25744", "0402WGF1002TCE"), ("R", "15k", "0402"): ("C25756", "0402WGF1502TCE"),
+    ("R", "18k", "0402"): ("C25762", "0402WGF1802TCE"), ("R", "27k", "0402"): ("C25771", "0402WGF2702TCE"),
+    ("R", "47k", "0402"): ("C25792", "0402WGF4702TCE"), ("R", "100k", "0402"): ("C25741", "0402WGF1003TCE"),
+    ("R", "120k", "0402"): ("C25750", "0402WGF1203TCE"), ("R", "453k", "0402"): ("C27009", "0402WGF4533TCE"),
+    ("R", "499R", "0201"): ("C138137", "RC0201FR-07499RL"),
+    ("C", "220p", "0402"): ("C1530", "0402B221K500NT"), ("C", "10n", "0402"): ("C3855387", "GRM1555C1E103JE01D"),
+    ("C", "100n", "0402"): ("C307331", "CL05B104KB54PNC"), ("C", "220n", "0201"): ("C5142561", "TCC0201X5R224K6R3ZT"),
+    ("C", "1u", "0402"): ("C52923", "CL05A105KA5NQNC"), ("C", "4.7u", "0603"): ("C19666", "CL10A475KO8NNNC"),
+    ("C", "10u", "0603"): ("C96446", "CL10A106MA8NRNC"), ("C", "22u", "0805"): ("C45783", "CL21A226MAQNNNE"),
+}
+
+
 def two_pin_fp(kind, size):
     if kind == "R":
         return f"Resistor_SMD:R_{size}_{METRIC[size]}"
@@ -426,6 +445,8 @@ class Schematic:
         """Two-pin part. rot=0: pin 1 on top; rot=90: pin 1 on the left."""
         lib = TWO_PIN.get(kind, kind)
         fp = fp or two_pin_fp(kind if kind in ("R", "C") else "L", "0603" if kind == "FB" else size)
+        if (kind, value.split()[0], size) in PASSIVES and "lcsc" not in kw:
+            kw["lcsc"], kw["mpn"] = PASSIVES[(kind, value.split()[0], size)]
         return self.part(lib, at, {"1": n1, "2": n2}, value=value, fp=fp, rot=rot, **kw)
 
     def shunt(self, kind, value, pt, net, to="GND", up=False, drop=2.54, **kw):

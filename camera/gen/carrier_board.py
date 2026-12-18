@@ -7,7 +7,7 @@ shifting, 5 V switch) follows Radxa's NX5 IO board schematic V1.1 sheet 4.
 from kisch import Schematic, box_symbol
 from nx5_pinmap import PINS
 
-FET = dict(value="DMG1012T", fp="Package_TO_SOT_SMD:SOT-523", mpn="DMG1012T-7")
+FET = dict(value="DMG1012T", fp="Package_TO_SOT_SMD:SOT-523", lcsc="C20512", mpn="DMG1012T-7")
 FFC_FP = "Connector_FFC-FPC:Hirose_FH12-22S-0.5SH_1x22-1MP_P0.50mm_Horizontal"
 
 # Module pin -> carrier net. Everything not listed (and not power) is left open.
@@ -92,7 +92,7 @@ def build():
     s = Schematic("carrier", "Dual IMX678 camera carrier for Radxa NX5", paper="A1", rev="0.2")
     s.rails = {"VBUS_DATA"}
     nx5 = nx5_symbol()
-    FETL = dict(value="DMG1012T", fp="Package_TO_SOT_SMD:SOT-523", mpn="DMG1012T-7")
+    FETL = dict(value="DMG1012T", fp="Package_TO_SOT_SMD:SOT-523", lcsc="C20512", mpn="DMG1012T-7")
     ESD = dict(fp="Package_SON:USON-10_2.5x1.0mm_P0.5mm", lcsc="C138714", mpn="TPD4E05U06DQAR")
     C0201 = dict(size="0201", hide_value=True)
     state = {"ref": None}
@@ -321,7 +321,7 @@ def build():
           "D+": None, "D-": None, "SBU1": None, "SBU2": None}
     c0, r0 = 22, 110
     jp = s.part("camera:USB_C_Receptacle_16P", P(c0, r0), pw, anchor="A4", custom=usbc_power_symbol(),
-                value="USB-C 16P power", fp="Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12", mpn="TYPE-C-31-M-12")
+                value="USB-C 16P power", fp="Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12", lcsc="C165948", mpn="TYPE-C-31-M-12")
     s.wire(P(c0, r0), P(c0, r0 + 3))
     far = s.series("R", "0R", P(c0 + 2, r0), "VBUS_PWR", "+5V", lead=g, size="0603")
     s.wire(P(c0, r0), P(c0 + 2, r0))
@@ -332,7 +332,7 @@ def build():
         s.shunt("C", v, P(c0 + 17 + 4 * k, r0), "+5V", size="0805" if v == "22u" else "0402")
     s.pwr("VBUS_DATA", s.wire(P(c0 + 20, r0 - 6), P(c0 + 16, r0 - 6)))
     d = s.part("Device:D_Schottky", P(c0 + 23.5, r0 - 6), {"A": "VBUS_DATA", "K": "+5V"}, rot=180, value="SS34",
-               fp="Diode_SMD:D_SMA", dnp=True, txt=(-3.5, 2.6))
+               fp="Diode_SMD:D_SMA", lcsc="C8678", mpn="SS34", dnp=True, txt=(-3.5, 2.6))
     s.wire(P(c0 + 20, r0 - 6), d["A"])
     s.wire(d["K"], P(c0 + 29, r0 - 6), P(c0 + 29, r0))
     s.note("0R: place for a fuse\nor ferrite", P(c0 - 2, 0)[0], P(0, r0 - 5)[1], 1.5)
@@ -413,11 +413,12 @@ def build():
     s.pwr("+3V3", P(lx, r0 + 21))
     s.two("R", "1k", P(lx, r0 + 22.5), "+3V3", "LED_A")
     led = s.part("Device:LED", P(lx, r0 + 25.5), {"A": "LED_A", "K": "GND"}, rot=90, value="green",
-                 fp="LED_SMD:LED_0603_1608Metric", txt=(2.6, -1))
+                 fp="LED_SMD:LED_0603_1608Metric", lcsc="C12624", mpn="KT-0603G", txt=(2.6, -1))
     s.pwr("GND", led["K"])
     s.heading("Fan", P(lx + 11, 0)[0], P(0, r0 + 17.3)[1], 1.6)
     fan = s.part("Connector_Generic:Conn_01x02", P(lx + 20, r0 + 23), {"1": "+5V", "2": "GND"}, anchor="1",
-                 value="FAN 5V", fp="Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical", txt=(-2, 6))
+                 value="FAN 5V", fp="Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical",
+                 lcsc="C225477", mpn="A2541WV-2P", txt=(-2, 6))
     s.pwr("+5V", s.wire(fan["1"], P(lx + 15, r0 + 23)))
     s.pwr("GND", s.wire(fan["2"], P(lx + 17, r0 + 24), P(lx + 17, r0 + 25)))
     mg = module(6, P(78, r0), GND_PINS[0])
