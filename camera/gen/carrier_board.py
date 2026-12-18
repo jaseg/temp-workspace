@@ -112,7 +112,8 @@ def build():
                    {"D1+": nets[0], "D1-": nets[1], "D2+": nets[2], "D2-": nets[3], "GND": "GND",
                     "6": None, "7": None, "9": None, "10": None}, **ESD)
         for pin, net, d in zip(("D1+", "D1-", "D2+", "D2-"), nets, ((-1, 0), (-1, 0), (1, 0), (1, 0))):
-            s.label(e[pin], net, d=d, stub=g)
+            if net:
+                s.label(e[pin], net, d=d, stub=g)
         s.pwr("GND", e["GND"])
 
     # =================================================================== cameras
@@ -249,7 +250,7 @@ def build():
            "B2": "USB_TX2_P", "B3": "USB_TX2_N", "A11": "USB_RX2_P", "A10": "USB_RX2_N", "A8": None, "B8": None}
     xu = cm + 52
     j = s.part("Connector:USB_C_Receptacle", P(xu, u0), usb, anchor="B10", mirror="y", value="USB-C 24P",
-               fp="Connector_USB:USB_C_Receptacle_Molex_105450-0101", lcsc="C134092", mpn="105450-0101",
+               fp="Connector_USB:USB_C_Receptacle_Amphenol_12401610E4-2A", mpn="12401610E4-2A",
                txt=(-8, -44))
     for pin, net in (("B10", "USB_RX1_N"), ("B11", "USB_RX1_P"), ("A3", "USB_TX1_N"), ("A2", "USB_TX1_P"),
                      ("A10", "USB_RX2_N"), ("A11", "USB_RX2_P"), ("B3", "USB_TX2_N"), ("B2", "USB_TX2_P")):
@@ -309,9 +310,11 @@ def build():
            "and VBUS presence; the kernel Type-C driver then\nsets the PHY lane mux and the USB device role.\n"
            "The camera is a bus-powered-capable sink only:\nit never sources VBUS.", P(cm + 66, 0)[0], P(0, u0 - 27)[1], 1.5)
     s.heading("ESD protection: place at the connector", P(cm - 14, 0)[0], P(0, u0 + 19)[1])
-    esd(P(cm - 4, u0 + 26), ("USB_TX1_P", "USB_TX1_N", "USB_RX1_P", "USB_RX1_N"))
-    esd(P(cm + 24, u0 + 26), ("USB_TX2_P", "USB_TX2_N", "USB_RX2_P", "USB_RX2_N"))
-    esd(P(cm + 52, u0 + 26), ("USB_D_P", "USB_D_N", "USB_CC1", "USB_CC2"))
+    # One array in line with each group of four neighbouring connector pads (see gen/carrier_pcb.py).
+    esd(P(cm - 4, u0 + 26), ("USB_TX1_P", "USB_TX1_N", "USB_CC1", "USB_D_P"))       # top row A2 A3 A5 A6
+    esd(P(cm + 20, u0 + 26), ("USB_D_N", None, "USB_RX2_N", "USB_RX2_P"))           # top row A7 (A8) A10 A11
+    esd(P(cm + 44, u0 + 26), ("USB_RX1_P", "USB_RX1_N", None, "USB_D_N"))           # bottom row B11 B10 (B8) B7
+    esd(P(cm + 68, u0 + 26), ("USB_D_P", "USB_CC2", "USB_TX2_N", "USB_TX2_P"))      # bottom row B6 B5 B3 B2
 
     # =================================================================== power
     s.block(15, 239, 245, 420, "3  POWER INPUT AND RAILS",

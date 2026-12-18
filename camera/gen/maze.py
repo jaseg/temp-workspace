@@ -152,14 +152,29 @@ class Router:
         """src, dst: per-layer boolean maps.  Returns [(layer, i, j), ...] or None."""
         n, L = self.n, self.layers
         best, prev, heap = {}, {}, []
+        lc = min(self.layer_cost)
+        ld = 14 * lc // 10 - lc
+        if dst is not None:                       # A*: lower bound = distance to the box around the targets
+            js, is_ = np.nonzero(np.logical_or.reduce([dst[l] for l in L]))
+            if not len(is_):
+                return None
+            bi1, bi2, bj1, bj2 = int(is_.min()), int(is_.max()), int(js.min()), int(js.max())
+
+            def h(i, j):
+                dx = bi1 - i if i < bi1 else i - bi2 if i > bi2 else 0
+                dy = bj1 - j if j < bj1 else j - bj2 if j > bj2 else 0
+                return lc * max(dx, dy) + ld * min(dx, dy)
+        else:
+            def h(i, j):
+                return 0
         for li, l in enumerate(L):
             for j, i in zip(*np.nonzero(src[l])):
                 s = (li, int(i), int(j), 8)
                 best[s] = 0
-                heap.append((0, s))
+                heap.append((h(int(i), int(j)), 0, s))
         heapq.heapify(heap)
         while heap:
-            c, s = heapq.heappop(heap)
+            _, c, s = heapq.heappop(heap)
             if best.get(s, 1e18) < c:
                 continue
             li, i, j, dr = s
@@ -183,7 +198,7 @@ class Router:
                 if nc < best.get(t, 1e18):
                     best[t] = nc
                     prev[t] = s
-                    heapq.heappush(heap, (nc, t))
+                    heapq.heappush(heap, (nc + h(a, b), nc, t))
             if not vblk[j, i] and dr != 9:
                 for lj in range(len(L)):
                     if lj != li or via_goal is not None:
@@ -192,7 +207,7 @@ class Router:
                         if nc < best.get(t, 1e18):
                             best[t] = nc
                             prev[t] = s
-                            heapq.heappush(heap, (nc, t))
+                            heapq.heappush(heap, (nc + h(i, j), nc, t))
         else:
             return None
         path = [goal]
@@ -238,7 +253,8 @@ class Router:
         return ~out
 
     def route(self, net, w=0.15, plane=None, only=None, log=print):
-        """Join all items of a net.  plane: function (x, y) -> True where a via reaches the net's copper area."""
+        """Join all items of a net.  plane: function (x, y) -> True, or a boolean map, of where a via
+        reaches the net's copper area."""
         failed, ok = set(), True
         while True:
             shapes = self.shapes()
@@ -266,8 +282,10 @@ class Router:
             dst = {l: np.zeros((self.n, self.n), bool) for l in self.layers}
             via_goal = None
             if plane:
-                X = (np.arange(self.n) * RES - self.half)
-                via_goal = np.array([[plane(x, y) for x in X] for y in X]) & ~vblk
+                if not isinstance(plane, np.ndarray):
+                    X = (np.arange(self.n) * RES - self.half)
+                    plane = np.array([[plane(x, y) for x in X] for y in X])
+                via_goal = plane & ~vblk
                 dst = None
             else:
                 for g in groups:
