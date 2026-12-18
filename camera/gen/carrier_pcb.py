@@ -177,6 +177,24 @@ def usb(B, L):
         for n, p in zip((1, 2, 4, 5), pins):
             assert p is None or B.padnet[(u, str(n))] == B.padnet[("J5", p)], (u, n, p)
 
+    # --- supply, configuration and USB 2.0 pins: a via right at each pad, because the pads on both
+    # sides carry the fast pairs.  Row A leaves upwards, row B under the connector body.
+    mate = {1: 10, 2: 9, 4: 7, 5: 6}
+    far = lambda u, pin: min(B.pad(u, pin)[1], B.pad(u, mate[pin])[1])      # through both pads of the array
+    for a, b in (("A4", "B9"), ("A9", "B4")):            # VBUS: the two rows are joined between the rows
+        B.track("VBUS_DATA", "F", [pad(a), pad(b)], 0.25)
+    for name, u, pin in (("A5", "U6", 4), ("A6", "U6", 5), ("A7", "U7", 1)):
+        x, y = pad(name)
+        B.track(B.padnet[("J5", name)], "F", [(x, y), (x, far(u, pin))], W_DP)
+    for name, dy, u, pin in (("B9", 1.95, None, 0), ("B7", 1.15, "U8", 5), ("B6", 1.95, "U9", 1),
+                             ("B5", 1.15, "U9", 2), ("B4", 1.95, None, 0)):
+        x, y = pad(name)
+        net = B.padnet[("J5", name)]
+        B.track(net, "F", [(x, y), (x, y + dy)], W_DP)
+        B.via(net, x, y + dy)
+        if u:
+            B.track(net, "B", [(x, y + dy), (x, far(u, pin))], W_DP)
+
     # --- lane 1 crosses the HDMI section on the front, in two runs below the HDMI vias
     # RX1 (connector row B): front -> swap -> back -> ESD -> vias under the connector body
     xn, y0 = B.pad("J2", 45)
@@ -185,8 +203,8 @@ def usb(B, L):
     pair(L, "USB_RX1", "F", c, 1)
     p, n = twist(L, "USB_RX1_P", "USB_RX1_N", "USB_RX1_P", "USB_RX1_N", xt, 9.6, 10.0)
     xp, xnn = pad("B11")[0], pad("B10")[0]
-    pp = L.t("USB_RX1_P", "B", col(*p, [(xp, 17.6), (xp, pad("B11")[1] + 0.5)]))
-    pn = L.t("USB_RX1_N", "B", col(*n, [(xnn, 17.6), (xnn, pad("B11")[1] + 0.5)]))
+    pp = L.t("USB_RX1_P", "B", col(*p, [(xp, 17.0), (xp, pad("B11")[1] + 0.5)]))
+    pn = L.t("USB_RX1_N", "B", col(*n, [(xnn, 17.0), (xnn, pad("B11")[1] + 0.5)]))
     under(L, "USB_RX1", pp, pn, pad("B11"), pad("B10"))
 
     # TX1 (connector row A): front -> swap -> back with the 220 nF -> front -> ESD -> pads
@@ -242,9 +260,11 @@ def pair(L, name, layer, centre, p_side, key=None):
 
 def under(L, name, pp, pn, padp, padn):
     """Back -> front under the USB-C body for a pair that ends on the connector's row B.
-    The two vias are spread to 0.8 mm; both halves stay equal."""
+    The two vias are spread to 0.8 mm and pushed away from the connector centre, which leaves
+    room for the vias of the pins between the pairs."""
     for h, q, pad, o in (("P", pp, padp, pp[0] - pn[0]), ("N", pn, padn, pn[0] - pp[0])):
-        v = (round(q[0] + math.copysign(0.15, o), 3), pad[1] + 1.15)
+        out = math.copysign(1, q[0] - J5_AT[0])
+        v = (round(q[0] + math.copysign(0.15, o) + 0.25 * out, 3), pad[1] + 1.15)
         L.t(f"{name}_{h}", "B", [q, (q[0], pad[1] + 0.7), v])
         L.B.via(f"{name}_{h}", *v)
         L.t(f"{name}_{h}", "F", [v, (q[0], pad[1] + 0.7), pad])
@@ -325,10 +345,10 @@ PLACE = {
     "Q3": (-10.3, 9.0, 0, "B"), "R13": (-10.3, 11.0, "E", "B"), "R14": (-10.3, 12.3, "E", "B"),
     "Q4": (-7.4, 9.0, 0, "B"), "R15": (-7.4, 11.0, "E", "B"), "R16": (-7.4, 12.3, "E", "B"),
     "Q2": (-4.5, 9.0, 0, "B"), "R11": (-4.5, 11.0, "E", "B"), "R12": (-4.5, 12.3, "E", "B"),
-    "Q5": (-10.3, 15.0, 0, "B"), "R17": (-10.3, 17.0, "E", "B"), "R18": (-7.6, 17.0, "E", "B"),
-    "R19": (-7.6, 15.0, "E", "B"),
+    "Q5": (-9.0, 15.0, 0, "B"), "R17": (-9.0, 17.0, "E", "B"), "R18": (-6.4, 17.0, "E", "B"),
+    "R19": (-6.4, 15.0, "E", "B"),
     "U1": (-6.3, 20.8, 0, "B"), "C13": (-3.8, 17.6, "N", "B"), "C14": (-9.2, 21.0, "N", "B"),
-    "R20": (-5.6, 17.6, "N", "B"),
+    "R20": (-3.4, 20.2, "N", "B"),
     "Q1": (-25.8, 13.0, 0, "B"), "R9": (-25.8, 15.0, "E", "B"), "R10": (-25.8, 16.3, "E", "B"),
 }
 
@@ -340,7 +360,7 @@ WIDTH = {"VBUS_PWR": 0.5, "SW_3V3": 0.5, "+3V3": 0.25, "VBUS_DATA": 0.3, "+5V_HD
 
 
 def router(B):
-    fast = {n: 0.2 for n in B.net if n.startswith(("CAM", "HDMI_", "USB_TX", "USB_RX")) and n[-2:] in ("_P", "_N")}
+    fast = {n: 0.2 for n in B.net if n.startswith(("CAM", "HDMI_", "USB_TX", "USB_RX")) and n[-2:] in ("_P", "_N") and "RST" not in n}
     R = Router(B, 46.0, extra=fast, keep=[(None, -46, -46, 46, Y1 + 0.4), (None, -46, Y2 - 0.4, 46, 46)])
     for x, y in HOLES:
         R.fixed.append((list(R.layers), "", "circ", (x, y, 2.4)))
@@ -420,7 +440,7 @@ def build(out):
             two(B, ref, x, y, d, side)
         else:
             B.place(ref, x, y, d, side)
-    esd(B, "U4", J4_AT[0] + 3.25, 19.5, "B")      # DDC, CEC and hot-plug; next to connector pins 13-19
+    esd(B, "U4", -12.5, 16.5, "B")                # DDC, CEC and hot-plug; above connector pins 13-19
     missing = sorted(p["ref"] for p in s.parts if p["fp"] and p["ref"] not in B.fp)
     print("not placed:", " ".join(missing))
     if "-noroute" not in sys.argv:

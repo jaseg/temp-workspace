@@ -96,7 +96,7 @@ class Router:
         for ls, nt, kind, d in shapes:
             if nt == net and net:
                 continue
-            g = grow + self.extra.get(nt, 0)
+            g = grow + (self.extra.get(nt, 0) if kind != "rect" else 0)   # extra room around tracks, not pads
             for l in ls:
                 self.paint(out[l], kind, d, g)
         for l, x1, y1, x2, y2 in self.keep:
@@ -122,7 +122,7 @@ class Router:
                 return [(d[0], d[1]), (d[2], d[3])]
             if k == "circ":
                 return [(d[0], d[1])]
-            return []
+            return [((d[0] + d[2]) / 2, (d[1] + d[3]) / 2)]      # pads stacked on one spot count as joined
 
         def inside(s, p):
             k, d = s[2], s[3]
@@ -154,8 +154,8 @@ class Router:
         best, prev, heap = {}, {}, []
         lc = min(self.layer_cost)
         ld = 14 * lc // 10 - lc
-        if dst is not None:                       # A*: lower bound = distance to the box around the targets
-            js, is_ = np.nonzero(np.logical_or.reduce([dst[l] for l in L]))
+        if dst is not None or via_goal is not None:   # A*: lower bound = distance to the box around the targets
+            js, is_ = np.nonzero(np.logical_or.reduce([dst[l] for l in L]) if dst is not None else via_goal)
             if not len(is_):
                 return None
             bi1, bi2, bj1, bj2 = int(is_.min()), int(is_.max()), int(js.min()), int(js.max())
@@ -173,10 +173,14 @@ class Router:
                 best[s] = 0
                 heap.append((h(int(i), int(j)), 0, s))
         heapq.heapify(heap)
+        pops = 0
         while heap:
             _, c, s = heapq.heappop(heap)
             if best.get(s, 1e18) < c:
                 continue
+            pops += 1
+            if pops > 1500000:                    # give up instead of flooding the whole board
+                return None
             li, i, j, dr = s
             l = L[li]
             if dst is not None and dst[l][j, i]:
@@ -260,7 +264,7 @@ class Router:
             shapes = self.shapes()
             groups = self.clusters(net, shapes)
             has_via = [any(s[2] == "circ" for s in g) for g in groups]
-            if plane:
+            if plane is not None:
                 todo = [g for g, v in zip(groups, has_via)
                         if not v and (only is None or only(g)) and g[0][3] not in failed]
                 if not todo:
@@ -281,22 +285,32 @@ class Router:
                     src[l] = self.mask(src_g)[l]
             dst = {l: np.zeros((self.n, self.n), bool) for l in self.layers}
             via_goal = None
-            if plane:
+            if plane is not None:
                 if not isinstance(plane, np.ndarray):
                     X = (np.arange(self.n) * RES - self.half)
                     plane = np.array([[plane(x, y) for x in X] for y in X])
                 via_goal = plane & ~vblk
                 dst = None
             else:
-                for g in groups:
-                    if g is not src_g:
-                        m = self.mask(g, -0.05)
-                        for l in self.layers:
-                            dst[l] |= m[l]
+                def box(g):                 # bounding box of a group
+                    pts = [(d[0], d[1]) for s in g for d in [s[3]]] + \
+                          [(d[2], d[3]) for s in g if s[2] != "circ" for d in [s[3]]]
+                    return (min(p[0] for p in pts), min(p[1] for p in pts),
+                            max(p[0] for p in pts), max(p[1] for p in pts))
+
+                def gap(a, b):
+                    return max(a[0] - b[2], b[0] - a[2], 0) + max(a[1] - b[3], b[1] - a[3], 0)
+                sb = box(src_g)             # aim at the nearest other group only: keeps the search directed
+                near = min((g for g in groups if g is not src_g), key=lambda g: gap(sb, box(g)))
+                m = self.mask(near, -0.05)
+                for l in self.layers:
+                    dst[l] |= m[l]
+                    if not dst[l].any():
+                        dst[l] |= self.mask(near)[l]
             path = self.search(src, dst, blk, vblk, via_goal)
             if path is None:
                 log(f"  !! {net}: no path from {src_g[0][2:]}")
-                if not plane:
+                if plane is None:
                     return False
                 failed.add(src_g[0][3])
                 ok = False
