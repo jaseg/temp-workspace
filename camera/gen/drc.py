@@ -1,4 +1,4 @@
-"""Run KiCad's design rule check on a board and fail on anything but footprint-library notices.
+"""Run KiCad's design rule check on a board and fail on anything but footprint-library and silkscreen-at-edge notices.
 
 usage: python3 gen/drc.py board.kicad_pcb report.txt
 """
@@ -8,7 +8,8 @@ import sys
 
 import pcbnew
 
-IGNORE = ("lib_footprint_issues", "lib_footprint_mismatch")   # footprints are placed by script, not from a table
+# footprints are placed by script, not from a table; edge connectors' outlines overhang the board edge
+IGNORE = ("lib_footprint_issues", "lib_footprint_mismatch", "silk_edge_clearance")
 
 board = pcbnew.LoadBoard(sys.argv[1])
 pcbnew.WriteDRCReport(board, sys.argv[2], pcbnew.EDA_UNITS_MILLIMETRES, True)

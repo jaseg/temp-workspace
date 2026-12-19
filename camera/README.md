@@ -1,6 +1,6 @@
 # Dual IMX678 camera with HDMI and USB 3 output
 
-Status: **schematics drafted; sensor head layout is a first pass; carrier not laid out. Nothing is reviewed or built.**
+Status: **schematics drafted; both layouts are a first pass. Nothing is reviewed or built.**
 
 Two boards:
 
@@ -108,13 +108,57 @@ Known limits of this first pass:
   1.8 V LDO for pull-ups.
 - **Other:** debug UART header, maskrom / reset / power buttons, power LED, fan header.
 
+### Layout
+
+`carrier/carrier.kicad_pcb`, 90 x 78.5 mm, four layers, M3 holes in the corners. It is built by
+`gen/carrier_pcb.py` (`make carrier-pcb`, about five minutes); the origin is the centre of the
+module socket. Layer plots are in `carrier/plots/`.
+
+- **Front:** module socket (the module lies toward the top edge), both USB-C ports, regulators,
+  port controller, buttons, headers.
+- **Inner 1:** unbroken ground.
+- **Inner 2:** 5 V area under the lower right quarter, ground elsewhere, and a few signal tracks.
+- **Back:** both camera connectors (cables leave toward the top edge), the HDMI connector with its
+  coupling capacitors, pull-downs, ESD arrays and side-band circuit, and two of the four USB ESD
+  arrays.
+- **Pairs:** 0.2 mm tracks at 0.5 mm centres, because every connector and the socket have 0.5 mm
+  pads. Layer changes use two staggered vias; where the socket's P/N order is the mirror of the
+  connector's, the layer change also swaps the halves.
+- **Camera lanes:** the socket's lane order differs from the connector's, so each camera uses front,
+  back and inner 2. P and N of every lane are equal in length.
+- **HDMI** is on the back because the socket's lane order is the mirror of the connector's as seen
+  from the front.
+- **USB-C data port:** row A is reached on the front, row B from the back through vias under the
+  connector body. Four ESD arrays (two per side) replace the earlier two; their pass-through pins
+  are tied to the lines in the board only. The connector is now an Amphenol 12401610E4-2A, because
+  the earlier part forbids copper under its body.
+- **Rules:** as on the sensor head. KiCad's rule check reports no errors and no unconnected items.
+- **Routing:** pairs, the USB-C fan-out and the ground vias of shut-in pads are placed by hand in
+  the script; everything else is drawn by the grid router and is correct by rule check but not tidy.
+
+Known limits of this first pass:
+
+1. **Lane lengths are not matched between lanes.** Camera A: 16.1 to 26.1 mm (clock 24.8);
+   camera B: 17.7 to 25.1 mm (clock 18.9). About 10 mm is roughly 65 ps, likely too much for
+   D-PHY at 4-lane 4K rates without compensation. HDMI and USB pairs differ by up to 0.7 mm
+   between P and N.
+2. **Impedance** is not calculated for the 0.5 mm pair pitch; it needs the board maker's stackup.
+3. **Reference plane:** router-drawn tracks on inner 2 cross under some back-side pairs, and the
+   USB 2.0 pair is routed as two single tracks.
+4. **Module standoff holes are missing.** Their positions for the NX5 were not found.
+5. **Power paths are thin:** the 5 V input runs through an 0603 link and 0.5 mm tracks, and VBUS
+   from the data port (DNP diode) passes two 0.2 mm vias. Both need widening before 3 A.
+6. **Ground:** 66 ground pads have no via of their own and are joined by the fills only.
+7. **Not checked:** connector overhang and mechanics, the module's footprint over the parts under
+   it, thermal behaviour, and nothing has been built.
+
 ## Open items
 
 Still open:
 
-1. **LCSC numbers missing** for three parts that the parts search did not find: the FFC connectors
-   (Hirose FH12-22S-0.5SH(55)), the HDMI connector (Amphenol 10029449-111RLF) and the input TVS
-   (SMAJ5.0CA). The 3-pin UART header has no number either; any 2.54 mm header fits.
+1. **LCSC numbers missing** for four parts that the parts search did not find: the FFC connectors
+   (Hirose FH12-22S-0.5SH(55)), the HDMI connector (Amphenol 10029449-111RLF), the USB-C data
+   connector (Amphenol 12401610E4-2A) and the input TVS (SMAJ5.0CA). The 3-pin UART header has no number either; any 2.54 mm header fits.
 2. **SO-DIMM socket footprint:** the retention-peg pads sit at different heights on the two ends
    (8.0 mm and 12.0 mm from the pad rows), as read from the TE drawing by measurement, because the
    drawing does not dimension both ends in text. Check them against a real socket or TE's 3D model.
@@ -126,7 +170,7 @@ Still open:
 5. **USB 3 device mode** on the NX5 is not confirmed by any Radxa document; test on a Radxa IO board first.
 6. **Power budget** is not measured; 5 V / 3 A is an estimate for the module plus two sensor heads.
 7. **Not included:** Ethernet (the module has a PHY; only a jack with magnetics is needed), microSD,
-   RTC battery, lens mount mechanics, mounting holes.
+   RTC battery, lens mount mechanics.
 
 Closed:
 
@@ -149,7 +193,7 @@ Closed:
 - `gen/kisch.py` – schematic writer, `gen/sensor_board.py`, `gen/carrier_board.py` – the designs,
   `gen/nx5_pinmap.py` – module pin map, `gen/verify.py` – netlist check,
   `gen/footprint_sodimm.py` – module socket footprint.
-- `gen/sensor_pcb.py` – sensor head layout, `gen/kipcb.py` – board writer, `gen/maze.py` – grid
+- `gen/sensor_pcb.py`, `gen/carrier_pcb.py` – the layouts, `gen/kipcb.py` – board writer, `gen/maze.py` – grid
   router for the non-critical nets, `gen/drc.py` – rule check.
 - `lib/camera.pretty/` – IMX678 land pattern (132 lands, from the Sony package outline) and the
   SO-DIMM socket footprint.
