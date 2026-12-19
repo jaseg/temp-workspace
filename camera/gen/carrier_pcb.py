@@ -195,6 +195,13 @@ def usb(B, L):
         if u:
             B.track(net, "B", [(x, y + dy), (x, far(u, pin))], W_DP)
 
+    # ground of the two arrays left of centre: their ground pads are shut in between the lines
+    gx, gy = B.pad("U6", 3)[0], max(B.pad("U6", 3)[1], B.pad("U6", 8)[1]) + 0.57
+    B.track("GND", "F", [(gx, gy - 0.57), (gx, gy)], 0.25)
+    B.via("GND", gx, gy)
+    ux, uy = B.pad("U8", 3)[0], min(B.pad("U8", 3)[1], B.pad("U8", 8)[1])
+    B.track("GND", "B", [(gx, gy), (ux, gy + abs(gx - ux)), (ux, max(B.pad("U8", 3)[1], B.pad("U8", 8)[1]))], 0.2)
+
     # --- lane 1 crosses the HDMI section on the front, in two runs below the HDMI vias
     # RX1 (connector row B): front -> swap -> back -> ESD -> vias under the connector body
     xn, y0 = B.pad("J2", 45)
@@ -376,7 +383,7 @@ def autoroute(B, log=print):
             a = span.setdefault(net, [x, y, x, y])
             a[:] = [min(a[0], x), min(a[1], y), max(a[2], x), max(a[3], y)]
     nets = sorted((n for n in span if n not in ("GND", "+5V")), key=lambda n: span[n][2] - span[n][0] + span[n][3] - span[n][1])
-    first = ["+5V_HDMI", "USB_CC1", "USB_CC2", "USB_D_P", "USB_D_N", "VBUS_DATA", "TCPC_SCL", "TCPC_SDA",
+    first = ["CAMA_EN", "CAMB_RST_N", "HDMI_SDA", "HDMI_SCL", "TCPC_INT_N", "+5V_HDMI", "USB_CC1", "USB_CC2", "USB_D_P", "USB_D_N", "VBUS_DATA", "TCPC_SCL", "TCPC_SDA",
              "CAMA_SDA", "CAMA_SCL", "CAMB_SDA", "CAMB_SCL"]          # pins that are easily boxed in
     nets = first + [n for n in nets if n in WIDTH and n not in first] + \
         [n for n in nets if n not in WIDTH and n not in first]
@@ -397,7 +404,7 @@ def autoroute(B, log=print):
 
 def ground(B):
     R = router(B)
-    free = R.via_free("GND")
+    free = R.via_free("")
     count = 0
     for i in range(int(X1) + 2, int(X2) - 1, 3):        # stitching raster where nothing is in the way
         for j in range(int(Y1) + 2, int(Y2) - 1, 3):
@@ -406,18 +413,18 @@ def ground(B):
                 B.via("GND", i, j)
                 count += 1
     box = [(X1, Y1), (X2, Y1), (X2, Y2), (X1, Y2)]
-    B.zone("GND", "F", box, clearance=0.2, name="GND front")
+    B.zone("GND", "F", box, clearance=0.2, solid=True, name="GND front")
     B.zone("GND", "G", box, clearance=0.2, solid=True, name="GND plane")
     B.zone("GND", "P", box, clearance=0.2, solid=True, name="GND")
     B.zone("+5V", "P", A_5V, prio=1, clearance=0.25, solid=True, name="+5V")
-    B.zone("GND", "B", box, clearance=0.2, name="GND back")
+    B.zone("GND", "B", box, clearance=0.2, solid=True, name="GND back")
     return count
 
 
 def build(out):
     s = carrier_board.build()
     B = Board(s, sys.path[0] + "/../lib/camera.pretty")
-    B.rules(edge=0.25)
+    B.rules(edge=0.2)
     B.edge([(X1, Y1), (X2, Y1), (X2, Y2), (X1, Y2)])
     B.place("J2", 0, 0, 180, "F")
     assert B.pad("J2", 1)[0] < -33 and B.pad("J2", 1)[1] > 4 and B.pad("J2", 2)[1] < -4

@@ -46,6 +46,10 @@ class Router:
                 ls = [n for l, n in name.items() if p.IsOnLayer(l)]
                 if p.GetAttribute() in (pcbnew.PAD_ATTRIB_PTH, pcbnew.PAD_ATTRIB_NPTH):
                     ls = list(self.layers)
+                    if p.GetShape() == pcbnew.PAD_SHAPE_CIRCLE:       # a round through-hole pad acts like a via
+                        out.append((ls, p.GetNetname(), "circ", ((r[0] + r[2]) / 2, (r[1] + r[3]) / 2,
+                                                                (r[2] - r[0]) / 2)))
+                        continue
                 out.append((ls, p.GetNetname(), "rect", r))
         for t in self.B.b.GetTracks():
             if t.GetClass() == "PCB_VIA":
@@ -267,7 +271,8 @@ class Router:
             plane = np.array([[plane(x, y) for x in X] for y in X])
         blk = self.blocked(net, self.cl + w / 2 + SLOP, shapes)
         vblk = np.logical_or.reduce(list(self.blocked(net, self.cl + self.via_d / 2 + SLOP, shapes).values()))
-        goal = plane & ~vblk
+        clear = np.logical_or.reduce(list(self.blocked("", self.cl + self.via_d / 2 + SLOP, shapes).values()))
+        goal = plane & ~clear                  # new vias also stay off the net's own pads and holes
         ok = True
         for g in sorted(todo, key=len):
             src = self.mask(g, -0.05)
