@@ -355,7 +355,7 @@ PLACE = {
 
 A_5V = [(13.0, -8.0), (44.4, -8.0), (44.4, 31.9), (13.0, 31.9)]     # 5 V area on the second inner layer
 HOLES = [(x, y) for x in (-41.5, 41.5) for y in (Y1 + 3.5, Y2 - 3.5)]
-WIDTH = {"VBUS_PWR": 0.5, "SW_3V3": 0.5, "+3V3": 0.25, "VBUS_DATA": 0.3, "+5V_HDMI": 0.25, "+1V8": 0.2,
+WIDTH = {"VBUS_PWR": 0.5, "SW_3V3": 0.5, "+3V3": 0.25, "VBUS_DATA": 0.3, "+1V8": 0.2,
          "USB_D_P": 0.2, "USB_D_N": 0.2}
 
 
@@ -376,7 +376,10 @@ def autoroute(B, log=print):
             a = span.setdefault(net, [x, y, x, y])
             a[:] = [min(a[0], x), min(a[1], y), max(a[2], x), max(a[3], y)]
     nets = sorted((n for n in span if n not in ("GND", "+5V")), key=lambda n: span[n][2] - span[n][0] + span[n][3] - span[n][1])
-    nets = [n for n in nets if n in WIDTH] + [n for n in nets if n not in WIDTH]      # supplies first
+    first = ["+5V_HDMI", "USB_CC1", "USB_CC2", "USB_D_P", "USB_D_N", "VBUS_DATA", "TCPC_SCL", "TCPC_SDA",
+             "CAMA_SDA", "CAMA_SCL", "CAMB_SDA", "CAMB_SCL"]          # pins that are easily boxed in
+    nets = first + [n for n in nets if n in WIDTH and n not in first] + \
+        [n for n in nets if n not in WIDTH and n not in first]
     ok = True
     for net in nets:
         if len(R.clusters(net, R.shapes())) > 1:

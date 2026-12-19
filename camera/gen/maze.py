@@ -256,9 +256,39 @@ class Router:
             out |= a
         return ~out
 
+    def route_plane(self, net, w, plane, only, log):
+        """Give every group of the net that has no via a track to a new via inside the plane map.
+        Copper of the net itself is no obstacle for it, so the obstacle maps are computed once."""
+        shapes = self.shapes()
+        groups = self.clusters(net, shapes)
+        todo = [g for g in groups if not any(s[2] == "circ" for s in g) and (only is None or only(g))]
+        if not isinstance(plane, np.ndarray):
+            X = (np.arange(self.n) * RES - self.half)
+            plane = np.array([[plane(x, y) for x in X] for y in X])
+        blk = self.blocked(net, self.cl + w / 2 + SLOP, shapes)
+        vblk = np.logical_or.reduce(list(self.blocked(net, self.cl + self.via_d / 2 + SLOP, shapes).values()))
+        goal = plane & ~vblk
+        ok = True
+        for g in sorted(todo, key=len):
+            src = self.mask(g, -0.05)
+            for l in self.layers:
+                if not src[l].any():
+                    src[l] = self.mask(g)[l]
+            path = self.search(src, None, blk, vblk, goal)
+            if path is None:
+                log(f"  !! {net}: no path from {g[0][2:]}")
+                ok = False
+                continue
+            self.emit(net, path, w)
+            i, j = path[-1][1], path[-1][2]
+            goal[max(j - 7, 0):j + 8, max(i - 7, 0):i + 8] = False     # keep the next via of the net apart
+        return ok
+
     def route(self, net, w=0.15, plane=None, only=None, log=print):
         """Join all items of a net.  plane: function (x, y) -> True, or a boolean map, of where a via
         reaches the net's copper area."""
+        if plane is not None:
+            return self.route_plane(net, w, plane, only, log)
         failed, ok = set(), True
         while True:
             shapes = self.shapes()
