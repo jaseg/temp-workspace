@@ -1,0 +1,4 @@
+numpy
+shapely>=2.0
+matplotlib
+solidcraft==0.68.0
