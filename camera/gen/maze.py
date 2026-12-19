@@ -350,4 +350,7 @@ class Router:
                 failed.add(src_g[0][3])
                 ok = False
                 continue
+            if len(path) < 2:                     # groups overlap without counting as joined
+                log(f"  !! {net}: groups at {self.xy(path[0][1], path[0][2])} overlap but are not joined")
+                return False
             self.emit(net, path, w)
