@@ -46,7 +46,8 @@ class Router:
                 ls = [n for l, n in name.items() if p.IsOnLayer(l)]
                 if p.GetAttribute() in (pcbnew.PAD_ATTRIB_PTH, pcbnew.PAD_ATTRIB_NPTH):
                     ls = list(self.layers)
-                    if p.GetShape() == pcbnew.PAD_SHAPE_CIRCLE:       # a round through-hole pad acts like a via
+                    if p.GetShape() == pcbnew.PAD_SHAPE_CIRCLE or (
+                            p.GetShape() == pcbnew.PAD_SHAPE_OVAL and p.GetSize().x == p.GetSize().y):       # a round through-hole pad acts like a via
                         out.append((ls, p.GetNetname(), "circ", ((r[0] + r[2]) / 2, (r[1] + r[3]) / 2,
                                                                 (r[2] - r[0]) / 2)))
                         continue

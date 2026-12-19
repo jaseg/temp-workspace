@@ -140,6 +140,10 @@ def hdmi(B, L):
     pins = {}
     for ref, xc in (("U2", J4_AT[0] - 3.5), ("U3", J4_AT[0] - 0.5)):
         pins[ref] = esd(B, ref, xc, HDMI_ESD["D2" if ref == "U2" else "D0"][1], "B")
+    for ref in ("U2", "U3"):                 # their ground pads are shut in between the lines
+        x, y = B.pad(ref, 3)[0], min(B.pad(ref, 3)[1], B.pad(ref, 8)[1])
+        B.track("GND", "B", [(x, y), (x, y - 0.57)], 0.25)
+        B.via("GND", x, y - 0.57)
     for lane, mn, mp, cp, cn, cm in HDMI:
         m = {"P": f"HDMI_M_{lane}_P", "N": f"HDMI_M_{lane}_N"}
         c = {"P": f"HDMI_{lane}_P", "N": f"HDMI_{lane}_N"}
@@ -195,6 +199,53 @@ def usb(B, L):
         if u:
             B.track(net, "B", [(x, y + dy), (x, far(u, pin))], W_DP)
 
+    # USB 2.0: each half has a front piece (row A) and a back piece (row B).  They are joined above
+    # the arrays, where neither side has pads; the router takes them on to the module from there.
+    B.track("USB_D_P", "F", [(jx - 0.25, far("U6", 5)), (jx - 0.25, 18.2), (jx, 17.95)], W_DP)
+    B.via("USB_D_P", jx, 17.95)
+    B.track("USB_D_P", "B", [(jx, far("U9", 1)), (jx, 17.95)], W_DP)
+    B.track("USB_D_N", "F", [(jx + 0.25, far("U7", 1)), (jx + 0.25, 20.1), (jx + 0.75, 19.6), (jx + 0.75, 16.25)], W_DP)
+    B.via("USB_D_N", jx + 0.75, 16.25)
+    B.track("USB_D_N", "B", [(jx - 0.5, far("U8", 5)), (jx - 0.5, 17.5), (jx + 0.75, 16.25)], W_DP)
+    # CC1 leaves its array upwards on the front; its via needs the one gap between RX1 and TX2 on the back
+    B.track("USB_CC1", "F", [(jx - 0.75, far("U6", 4)), (jx - 0.75, 15.5), (jx - 0.1, 14.85), (jx + 0.35, 14.85),
+                             (jx + 0.6, 14.6), (jx + 0.85, 14.6)], 0.15)
+    B.via("USB_CC1", jx + 0.85, 14.6)
+
+    # VBUS of the data port: back-side trunk below the row B vias, to the bulk capacitor, the diode
+    # and (thin) the sense pin of the port controller
+    yt = jy - 0.6
+    for x, s in ((pad("B9")[0], 1), (pad("B4")[0], 1)):
+        y = pad("B9")[1] + 1.95
+        B.track("VBUS_DATA", "B", [(x, y), (x, yt - 0.4), (x + 0.4 * s, yt)], 0.4)
+    xd, yd = B.pad("D2", 2)
+    xv = xd - 1.7
+    xs, xc = B.pad("U5", 2)[0] - 1.05, B.pad("C23", 1)[0]
+    stops = [pad("B9")[0] + 0.4, pad("B4")[0] + 0.4, xs, xc]          # every joint is a track end
+    for a, b in zip(stops, stops[1:]):
+        B.track("VBUS_DATA", "B", [(a, yt), (b, yt)], 0.5)
+    B.track("VBUS_DATA", "B", [(xc, yt), (xv - (yt - yd) + 0.4, yt), (xv, yd + 0.4), (xv, yd - 0.4)], 0.5)
+    for dy in (-0.4, 0.4):
+        B.via("VBUS_DATA", xv, yd + dy)
+        B.track("VBUS_DATA", "F", [(xv, yd + dy), (xd - 0.6, yd + dy)], 0.5)
+    xc, yc = B.pad("C23", 1)
+    B.via("VBUS_DATA", xc, yt)
+    B.track("VBUS_DATA", "F", [(xc, yt), (xc, yc)], 0.3)
+    xs, ys = B.pad("U5", 2)
+    B.track("VBUS_DATA", "F", [(xs, ys), (xs - 0.85, ys)], 0.15)
+    B.via("VBUS_DATA", xs - 1.05, ys)
+    B.track("VBUS_DATA", "B", [(xs - 1.05, ys), (xs - 1.05, yt)], 0.15)
+
+    # port controller: its bus and interrupt pins sit in a row of 0.5 mm pitch, fanned out by hand
+    x, y = B.pad("U5", 5)
+    B.track("TCPC_INT_N", "F", [(x, y), (x, y + 1.1), (x + 0.55, y + 1.65), B.pad("R21", 1)], 0.15)
+    x, y = B.pad("U5", 6)
+    B.track("TCPC_SCL", "F", [(x, y), (x, y + 0.9)], 0.15)
+    B.via("TCPC_SCL", x, y + 0.9)
+    x, y = B.pad("U5", 7)
+    B.track("TCPC_SDA", "F", [(x, y), (x, y + 0.3), (x + 0.45, y + 0.75), (x + 1.05, y + 0.75)], 0.15)
+    B.via("TCPC_SDA", x + 1.05, y + 0.85)
+
     # ground of the two arrays left of centre: their ground pads are shut in between the lines
     gx, gy = B.pad("U6", 3)[0], max(B.pad("U6", 3)[1], B.pad("U6", 8)[1]) + 0.57
     B.track("GND", "F", [(gx, gy - 0.57), (gx, gy)], 0.25)
@@ -210,8 +261,8 @@ def usb(B, L):
     pair(L, "USB_RX1", "F", c, 1)
     p, n = twist(L, "USB_RX1_P", "USB_RX1_N", "USB_RX1_P", "USB_RX1_N", xt, 9.6, 10.0)
     xp, xnn = pad("B11")[0], pad("B10")[0]
-    pp = L.t("USB_RX1_P", "B", col(*p, [(xp, 17.0), (xp, pad("B11")[1] + 0.5)]))
-    pn = L.t("USB_RX1_N", "B", col(*n, [(xnn, 17.0), (xnn, pad("B11")[1] + 0.5)]))
+    pp = L.t("USB_RX1_P", "B", col(*p, [(xp, 15.4), (xp, pad("B11")[1] + 0.5)]))
+    pn = L.t("USB_RX1_N", "B", col(*n, [(xnn, 15.4), (xnn, pad("B11")[1] + 0.5)]))
     under(L, "USB_RX1", pp, pn, pad("B11"), pad("B10"))
 
     # TX1 (connector row A): front -> swap -> back with the 220 nF -> front -> ESD -> pads
@@ -225,12 +276,12 @@ def usb(B, L):
     for h, q, sgn in (("P", p, -1), ("N", n, 1)):
         cap = ref_on(B, f"USB_TX1_{h}", "C")
         xm = xc + sgn * 0.4
-        two(B, cap, xm, 14.3, "S")
+        two(B, cap, xm, 13.6, "S")
         assert B.padnet[(cap, "1")] == f"USB_TX1_M_{h}"
         L.t(f"USB_TX1_M_{h}", "B", col(*q, [(xm, 12.6), (xm, B.pad(cap, 1)[1])]), key=f"USB_TX1_{h}")
         x = pad("A2" if h == "P" else "A3")[0]
-        ends[h] = L.t(f"USB_TX1_{h}", "B", col(xm, B.pad(cap, 2)[1], [(x, 15.2), (x, 16.0)]))
-    pp, pn = change(L, "USB_TX1_P", "USB_TX1_N", "USB_TX1_P", "USB_TX1_N", ends["P"], ends["N"], 16.4, 1, "B", "F",
+        ends[h] = L.t(f"USB_TX1_{h}", "B", col(xm, B.pad(cap, 2)[1], [(x, 14.5), (x, 14.8)]))
+    pp, pn = change(L, "USB_TX1_P", "USB_TX1_N", "USB_TX1_P", "USB_TX1_N", ends["P"], ends["N"], 15.0, 1, "B", "F",
                     first="N")
     L.t("USB_TX1_P", "F", [pp, pad("A2")])
     L.t("USB_TX1_N", "F", [pn, pad("A3")])
@@ -293,6 +344,11 @@ def csi(B, L, cam, conn, lanes, jog):
     """Module socket -> FFC connector on the back.  The lane order of the socket differs from the
     connector's, so the lanes are spread over front, back and the second inner layer."""
     yv = B.pad(conn, 1)[1] + 0.65 + 1.3            # layer change in front of the connector pads
+    for pin in (1, 4, 7, 10, 13, 16, 19):          # ground pins: a via behind each pad, under the body
+        x, y = B.pad(conn, pin)
+        assert B.padnet[(conn, str(pin))] == "GND"
+        B.track("GND", "B", [(x, y), (x, y - 1.0)], 0.25)
+        B.via("GND", x, y - 1.0)
     for lane, (mn, mp, cn, cp, route) in lanes.items():
         net = {"P": f"CAM{cam}_{lane}_P", "N": f"CAM{cam}_{lane}_N"}
         pm = {"P": B.pad("J2", mp), "N": B.pad("J2", mn)}
@@ -360,7 +416,7 @@ PLACE = {
 }
 
 
-A_5V = [(13.0, -8.0), (44.4, -8.0), (44.4, 31.9), (13.0, 31.9)]     # 5 V area on the second inner layer
+A_5V = [(13.0, -8.0), (X2, -8.0), (X2, Y2), (13.0, Y2)]     # 5 V area on the second inner layer
 HOLES = [(x, y) for x in (-41.5, 41.5) for y in (Y1 + 3.5, Y2 - 3.5)]
 WIDTH = {"VBUS_PWR": 0.5, "SW_3V3": 0.5, "+3V3": 0.25, "+1V8": 0.2,
          "USB_D_P": 0.2, "USB_D_N": 0.2}
@@ -388,15 +444,20 @@ def autoroute(B, log=print):
     nets = first + [n for n in nets if n in WIDTH and n not in first] + \
         [n for n in nets if n not in WIDTH and n not in first]
     ok = True
+    only = [a[6:].split(",") for a in sys.argv if a.startswith("-only=")]
+    if only:
+        nets = [n for n in nets if n in only[0] or "all" in only[0] and n in first]
     for net in nets:
         if len(R.clusters(net, R.shapes())) > 1:
             r = R.route(net, WIDTH.get(net, 0.15), log=log)
             log(f"  {net}: {'ok' if r else 'FAILED'}")
             ok &= r
+    if only:
+        return ok
     n = R.n
     X = np.arange(n) * 0.1 - 46.0
-    in5 = (X[None, :] > A_5V[0][0] + 0.4) & (X[None, :] < A_5V[1][0] - 0.4) & \
-          (X[:, None] > A_5V[0][1] + 0.4) & (X[:, None] < A_5V[2][1] - 0.4)
+    in5 = (X[None, :] > A_5V[0][0] + 0.4) & (X[None, :] < X2 - 0.7) & \
+          (X[:, None] > A_5V[0][1] + 0.4) & (X[:, None] < Y2 - 0.7)
     ok &= R.route("+5V", 0.3, plane=in5, log=log)
     ok &= R.route("GND", 0.25, plane=np.ones((n, n), bool), log=log)
     return ok
@@ -415,8 +476,9 @@ def ground(B):
     box = [(X1, Y1), (X2, Y1), (X2, Y2), (X1, Y2)]
     B.zone("GND", "F", box, clearance=0.2, solid=True, name="GND front")
     B.zone("GND", "G", box, clearance=0.2, solid=True, name="GND plane")
-    B.zone("GND", "P", box, clearance=0.2, solid=True, name="GND")
-    B.zone("+5V", "P", A_5V, prio=1, clearance=0.25, solid=True, name="+5V")
+    rest = [(X1, Y1), (X2, Y1), A_5V[1], A_5V[0], A_5V[3], (X1, Y2)]
+    B.zone("GND", "P", rest, clearance=0.2, solid=True, name="GND")
+    B.zone("+5V", "P", A_5V, clearance=0.25, solid=True, name="+5V")
     B.zone("GND", "B", box, clearance=0.2, solid=True, name="GND back")
     return count
 
@@ -439,23 +501,27 @@ def build(out):
     for x in (-41.5, 41.5):
         for y in (Y1 + 3.5, Y2 - 3.5):
             B.extra("MountingHole", "MountingHole_3.2mm_M3", "H", x, y)
+    for ref, (x, y, d, side) in PLACE.items():
+        if isinstance(d, str):
+            two(B, ref, x, y, d, side)
+        else:
+            B.place(ref, x, y, d, side)
     L = Lanes(B)
     hdmi(B, L)
     usb(B, L)
     csi(B, L, "A", "J1", CAM_A, JOG_A)
     csi(B, L, "B", "J3", CAM_B, JOG_B)
     L.report(print)
-    for ref, (x, y, d, side) in PLACE.items():
-        if isinstance(d, str):
-            two(B, ref, x, y, d, side)
-        else:
-            B.place(ref, x, y, d, side)
     esd(B, "U4", -12.5, 16.5, "B")                # DDC, CEC and hot-plug; above connector pins 13-19
+    x, y = B.pad("Q5", 2)                         # ground pad that the fill does not reach
+    B.track("GND", "B", [(x, y), (x - 0.75, y)], 0.25)
+    B.via("GND", x - 0.75, y)
     missing = sorted(p["ref"] for p in s.parts if p["fp"] and p["ref"] not in B.fp)
     print("not placed:", " ".join(missing))
     if "-noroute" not in sys.argv:
         print("routed:", autoroute(B))
-        print("ground vias:", ground(B))
+        if not any(a.startswith("-only=") for a in sys.argv):
+            print("ground vias:", ground(B))
     if "-pads" in sys.argv:
         for ref in sorted(B.fp):
             if ref not in ("J2",):
