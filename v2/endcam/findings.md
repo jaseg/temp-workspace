@@ -1,5 +1,7 @@
 # End cam ("H2") for the 16x8x8 half-brick: findings
 
+> **Superseded by `v2/endcam2/`** (clean parametric groove, zero-drift layout). Kept for reference.
+
 Frames and layout are from `v2/geom2.py`. In the brick frame (s, u', w'), the hinge is at 0 and the brick is shown in state A. The top end is s = +8.
 Scripts:
 - `endcam.py`: geometry, generation and quasi-static model.
