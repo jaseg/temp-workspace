@@ -85,9 +85,12 @@ scene.add(new THREE.HemisphereLight(0xffffff, 0x6a7080, 0.5));
 const sun = new THREE.DirectionalLight(0xffffff, 0.6); sun.position.set(30, 60, 40); scene.add(sun);
 const sun2 = new THREE.DirectionalLight(0xffffff, 0.35); sun2.position.set(-30, 20, -50); scene.add(sun2);
 
-function parseSTL(buf) {
-  const dv = new DataView(buf), n = dv.getUint32(80, true), pos = new Float32Array(n * 9);
-  for (let i = 0; i < n; i++) for (let k = 0; k < 9; k++) pos[i * 9 + k] = dv.getFloat32(84 + i * 50 + 12 + k * 4, true);
+function parseMesh(j) {
+  const bin = atob(j.pos_i16_b64), q = new Int16Array(bin.length / 2), dv = new DataView(new ArrayBuffer(bin.length));
+  for (let i = 0; i < bin.length; i++) dv.setUint8(i, bin.charCodeAt(i));
+  for (let i = 0; i < q.length; i++) q[i] = dv.getInt16(i * 2, true);
+  const pos = new Float32Array(q.length);
+  for (let i = 0; i < q.length; i++) pos[i] = q[i] * j.scale;
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
   g.computeVertexNormals();
@@ -196,8 +199,8 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
-fetch("brick_cam.stl").then(r => r.arrayBuffer()).then(buf => {
-  const g = parseSTL(buf);
+fetch("brick_mesh.json").then(r => r.json()).then(j => {
+  const g = parseMesh(j);
   brick = new THREE.Mesh(g, matBrick); brick.matrixAutoUpdate = false; scene.add(brick);
   faces = faceSkins(); scene.add(faces);
   // neighbours: same row +-20 along s, rows +-1 shifted by 10 (all at rest in A or B)
