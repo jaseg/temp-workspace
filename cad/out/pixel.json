@@ -12,12 +12,12 @@
    "command": "sketch.rectangle.two_point",
    "params": {
     "p0": [
-     -3.5,
-     -4.5
+     -5.0,
+     -5.0
     ],
     "p1": [
-     4.5,
-     3.5
+     5.0,
+     5.0
     ]
    }
   },
@@ -28,7 +28,7 @@
   {
    "command": "solid.extrude",
    "params": {
-    "distance": 16.0,
+    "distance": 20.0,
     "name": "PixelBlock",
     "body_name": "Pixel"
    }
@@ -38,25 +38,25 @@
    "params": {
     "edges": [
      [
-      8.0,
-      4.5,
-      -4.5
+      10.0,
+      5.0,
+      -5.0
      ],
      [
-      8.0,
-      -3.5,
-      3.5
+      10.0,
+      -5.0,
+      5.0
      ]
     ],
-    "radius": 2.5,
+    "radius": 2.585786437626905,
     "name": "PixelRounds"
    }
   },
   {
    "command": "solid.cylinder",
    "params": {
-    "diameter": 1.8,
-    "height": 18.0,
+    "diameter": 1.55,
+    "height": 22.0,
     "base": [
      -1.0,
      0.0,
@@ -68,28 +68,6 @@
      "Pixel"
     ],
     "name": "PixelBore"
-   }
-  },
-  {
-   "command": "solid.cylinder",
-   "params": {
-    "diameter": 2.0,
-    "height": 13.5,
-    "base": [
-     17.0,
-     2.0,
-     -2.0
-    ],
-    "axis": [
-     -1,
-     0,
-     0
-    ],
-    "operation": "cut",
-    "targets": [
-     "Pixel"
-    ],
-    "name": "PixelDowelHole"
    }
   },
   {

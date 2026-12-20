@@ -1,0 +1,229 @@
+{
+ "commands": [
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "YZ",
+    "name": "PixelCutSec",
+    "offset": 0.0
+   }
+  },
+  {
+   "command": "sketch.rectangle.two_point",
+   "params": {
+    "p0": [
+     -5.0,
+     -5.0
+    ],
+    "p1": [
+     5.0,
+     5.0
+    ]
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": 20.0,
+    "name": "PixelCutBlock",
+    "body_name": "PixelCut"
+   }
+  },
+  {
+   "command": "solid.fillet",
+   "params": {
+    "edges": [
+     [
+      10.0,
+      5.0,
+      -5.0
+     ],
+     [
+      10.0,
+      -5.0,
+      5.0
+     ]
+    ],
+    "radius": 2.585786437626905,
+    "name": "PixelCutRounds"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1.55,
+    "height": 22.0,
+    "base": [
+     -1.0,
+     0.0,
+     0
+    ],
+    "axis": "X",
+    "operation": "cut",
+    "targets": [
+     "PixelCut"
+    ],
+    "name": "PixelCutBore"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "YZ",
+    "name": "Pocket1Sec",
+    "offset": 1.2
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      -5.5,
+      2.4142
+     ],
+     [
+      -4.0997,
+      2.4142
+     ],
+     [
+      -4.0272,
+      2.9035
+     ],
+     [
+      -3.8157,
+      3.3506
+     ],
+     [
+      -3.4835,
+      3.7171
+     ],
+     [
+      -2.982,
+      4.0012
+     ],
+     [
+      -2.4969,
+      4.0977
+     ],
+     [
+      -0.45,
+      4.1
+     ],
+     [
+      -0.45,
+      1.6129
+     ],
+     [
+      -0.9978,
+      1.3454
+     ],
+     [
+      -1.2411,
+      1.1249
+     ],
+     [
+      -1.4367,
+      0.8611
+     ],
+     [
+      -1.5771,
+      0.5643
+     ],
+     [
+      -1.6569,
+      0.2458
+     ],
+     [
+      -1.6349,
+      -0.3621
+     ],
+     [
+      -4.09,
+      -2.8172
+     ],
+     [
+      -4.09,
+      -4.1
+     ],
+     [
+      -5.5,
+      -4.1
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": 17.6,
+    "operation": "cut",
+    "targets": [
+     "PixelCut"
+    ],
+    "name": "Pocket1"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "YZ",
+    "name": "Pocket2Sec",
+    "offset": 1.2
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      0.45,
+      1.7228
+     ],
+     [
+      0.45,
+      4.1
+     ],
+     [
+      2.8272,
+      4.1
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": 17.6,
+    "operation": "cut",
+    "targets": [
+     "PixelCut"
+    ],
+    "name": "Pocket2"
+   }
+  },
+  {
+   "command": "appearance.assign",
+   "params": {
+    "bodies": [
+     "PixelCut"
+    ],
+    "color": "#f2efe6"
+   }
+  }
+ ]
+}

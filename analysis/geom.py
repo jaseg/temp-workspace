@@ -28,23 +28,34 @@ from shapely.ops import unary_union
 from shapely import affinity as _aff
 
 SQ2 = math.sqrt(2.0)
+
+# chosen infill: 100 % in the ballast half, 0 % (hollow) in the other half
+BAL_HI, BAL_LO = 1.0, 0.0
 G = 9.81  # m/s^2
 
 
 @dataclass
 class Params:
     # pixel block
-    length: float = 16.0         # along the wire (s)
-    width: float = 8.0           # across the row (u); also the depth (w): square section
+    # brick geometry from Jan's flipblock.sc: 10 x 10 section, 20 long, rounded corners
+    # tangent to a circle 1 mm outside the inscribed circle (R6 about the hinge)
+    length: float = 20.0         # along the wire (s)
+    width: float = 10.0          # across the row (u); also the depth (w): square section
     gap: float = 2.0             # between pixels and between rows
-    corner_r: float = 2.5        # radius of the two rounded corners (+u,-w) and (-u,+w)
+    corner_reach: float = 6.0    # the rounded corners stay inside this radius about the hinge
+    corner_r_override: float = 0.0  # >0: use this corner radius instead of the reach rule
     back_r: float = 0.0          # radius of the never-visible back corner (-u,-w); 0 = sharp
+    # cut-down brick: hollow out the half of the section on the front/lower-right (-u) side of
+    # the diagonal through the hinge, leaving the visible front face as a skin, a rib to the
+    # hinge, and an opening in the never-visible -u face. Everything left is printed solid.
+    cut_light: bool = False
+    skin_t: float = 1.2          # front skin, rib and diagonal wall thickness for the cut-down brick
     # hinge
     wire_d: float = 1.5
-    bore_d: float = 1.8          # printed bore, as drawn (prints ~1.65-1.7)
-    hinge_a: float = 0.5         # hinge = block centre + (-a, +a); 0.5 mm recommended
+    bore_d: float = 1.55         # bore as drawn in flipblock.sc
+    hinge_a: float = 0.0         # hinge = block centre + (-a, +a); centred (no offset) by decision
     # steel dowel ballast pressed into the (+u,-w) corner, at the centre of its rounding
-    pin_d: float = 0.0           # 0 = none; 2.0 recommended (ISO 2338 2x12 dowel)
+    pin_d: float = 0.0           # 0 = none (decision: no steel dowels); kept for the comparison table
     pin_len: float = 12.0
     rho_steel: float = 7.85e-3
     # printing (pixel stands on its end face)
@@ -55,7 +66,14 @@ class Params:
     mu: float = 0.35
     thrust_ro: float = 1.3       # end-face thrust ring outer radius (small = low friction)
     # actuator
-    finger_r: float = 0.6        # finger tip radius (rounded tip, 1.2 mm wide, fits the 2 mm row gap)
+    finger_r: float = 0.5        # finger tip radius: Ø1.0 music-wire pin with a domed end, fits the 2 mm row gap
+
+    @property
+    def corner_r(self) -> float:
+        """Corner radius whose arc just touches the circle of radius corner_reach about the centre."""
+        if self.corner_r_override > 0:
+            return self.corner_r_override
+        return (SQ2 * self.half - self.corner_reach) / (SQ2 - 1)
 
     @property
     def half(self) -> float:
@@ -100,10 +118,32 @@ def section(p: Params, with_bore: bool = True, res: int = 32) -> Polygon:
                          max(cu, cu + sgn_u * r), max(cw, cw + sgn_w * r))
         keep = Point(cu, cw).buffer(r, resolution=res)
         sq = sq.difference(corner_box).union(keep.intersection(corner_box))
+    if p.cut_light:
+        sq = sq.difference(light_pocket(p, sq))
     sq = affinity.translate(sq, -p.hinge[0], -p.hinge[1])
     if with_bore:
         sq = sq.difference(Point(0, 0).buffer(p.bore_d / 2, resolution=res))
     return sq
+
+
+def light_pocket(p: Params, outer: Polygon) -> Polygon:
+    """Pocket for the cut-down brick, in block-centred coordinates (hinge offset 0 assumed)."""
+    h, t = p.half, p.skin_t
+    inner = outer.buffer(-t, join_style=2)
+    # light side of the diagonal u = w, keeping a diagonal wall of thickness t
+    d = t * SQ2
+    light = Polygon([(-50, -50 + d), (50, 50 + d), (-50, 50 + d)])
+    pocket = inner.intersection(light)
+    rib = box(-t / 2, 0, t / 2, h)                                  # hinge to front skin
+    hub = Point(0, 0).buffer(p.bore_d / 2 + t, resolution=32)       # wall round the bore
+    pocket = pocket.difference(rib).difference(hub)
+    # open the never-visible -u face between the bottom wall and the rounded front corner
+    window = box(-h - 1, -h + t, -h + t + 0.01, h - p.corner_r)
+    pocket = unary_union([pocket, window.intersection(outer.buffer(0.5)).intersection(
+        box(-h - 1, -h + t, 0, h))])
+    if pocket.geom_type == "MultiPolygon":
+        pocket = unary_union([g for g in pocket.geoms if g.area > 0.05])
+    return pocket
 
 
 def pose(poly: Polygon, theta_deg: float, du: float = 0.0, dw: float = 0.0) -> Polygon:

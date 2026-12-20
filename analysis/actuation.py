@@ -34,14 +34,17 @@ from shapely.geometry import Point, box
 from shapely.ops import unary_union
 
 sys.path.insert(0, str(Path(__file__).parent))
-from geom import SQ2, Params, free_play, pose, section, stop_bar, sweep  # noqa: E402
+from geom import BAL_HI, BAL_LO, SQ2, Params, free_play, pose, section, stop_bar, sweep  # noqa: E402
 from bistability import best_ballast, draw, gravity_torque  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 FIG = ROOT / "figures"
 
-P = replace(Params(), pin_d=2.0)   # recommended design: hinge offset 0.5 mm, 2 mm steel dowel
-TIP_TOP = -2.0                     # extended finger tip top, w [mm]
+import os
+CUT = os.environ.get("CUT", "0") == "1"      # CUT=1: the cut-down brick variant
+P = replace(Params(), cut_light=CUT, skin_t=0.9)  # centred hinge, infill ballast only
+SUFFIX = "_cutdown" if CUT else ""
+TIP_TOP = -P.half + 2.0            # extended finger tip top, w [mm]: 2 mm above the back faces
 DTH = 0.5                     # deg, angle resolution
 THETAS = np.arange(0, 90 + 1e-9, DTH)
 
@@ -61,7 +64,7 @@ class Pixel:
         self.p = p
         self.sec = section(p, with_bore=False)
         self.poses = [pose(self.sec, t) for t in THETAS]
-        c, r = best_ballast(p, 1.0, 0.15)
+        c, r = best_ballast(p, BAL_HI, BAL_LO)
         self.m, self.com = r["mass_g"], np.array([r["com_u"], r["com_w"]])
         self.tf = r["friction_Nmm"] * tf_scale
         self.tg = gravity_torque(self.m, self.com, THETAS)
@@ -233,14 +236,15 @@ def main():
     out["depths"] = dict(deepest_sweep=w_min, back_face_A=back_A, back_face_B=back_B, tip_centre_retracted=w_ret)
     px = Pixel(p)
     out["pixel"] = dict(mass_g=px.m, com=list(px.com), friction_Nmm=px.tf,
-                        hold_Nmm=float(px.tg[-1]), hold_over_friction=float(px.tg[-1] / px.tf))
+                        hold_Nmm=float(min(abs(px.tg[0]), abs(px.tg[-1]))),  # weaker of the two end states
+                        hold_over_friction=float(min(abs(px.tg[0]), abs(px.tg[-1])) / px.tf))
     us = np.round(np.arange(7.5, -7.51, -0.5), 2)
     out["u_grid"] = list(map(float, us))
 
     # sweep the extended tip height; R = carriage moving right (tip runs to -u), L = moving left
     sweep_tbl = []
     maps = {}
-    for top in (-3.0, -2.0, -1.0, 0.0):  # tip top height (w) when fully extended
+    for top in [-p.half + k for k in (1.0, 2.0, 3.0, 4.0)]:  # tip top height (w) when fully extended
         w_ext = top - p.finger_r
         row = dict(tip_top=top, stroke=w_ext - w_ret)
         for d, dn in ((-1, "R"), (1, "L")):
@@ -300,7 +304,7 @@ def main():
     # retract window when the finger is extended in the gap and the carriage moves on
     def retract_window(start, sgn, target):
         ok = []
-        for d in np.arange(0.5, 9.01, 0.25):
+        for d in np.arange(0.5, pitch - 1.49, 0.25):
             f = run_stroke(px, start, gap_mid, gap_mid + sgn * d, w_ext, w_ret)
             ok.append((float(d), f))
         good = [d for d, f in ok if f == target]
@@ -309,7 +313,7 @@ def main():
     rw_set = retract_window(0.0 + 0, +1, 90.0)          # mirror case is row j+1; evaluate in its own frame below
     rw_set = dict(samples=[], retract_after_du=None)
     ok = []
-    for d in np.arange(0.5, 9.01, 0.25):
+    for d in np.arange(0.5, pitch - 1.49, 0.25):
         f = run_stroke(px, 0.0, gap_mid - pitch, gap_mid - pitch + d, w_ext, w_ret)
         ok.append((float(d), f))
     good = [d for d, f in ok if f == 90.0]
@@ -321,7 +325,7 @@ def main():
     # extension point tolerance: where may the tip come up so that the target row flips
     # and the row the tip is leaving is left alone?
     ext_tol = []
-    for d in np.arange(-1.5, 2.01, 0.25):
+    for d in np.arange(-1.0, 1.01, 0.05):
         ue = gap_mid + d                       # moving right; d > 0 is still under row j+1
         r_j = {sn: run_stroke(px, st, ue, gap_mid - 6.0, w_ext, w_ret) for st, sn in ((0.0, "A"), (90.0, "B"))}
         r_j1 = {sn: run_stroke(px, st, ue - pitch, gap_mid - pitch - 6.0, w_ext, w_ret)
@@ -365,7 +369,7 @@ def main():
                           span_reset_u=span_R, span_set_u=span_L)
     print("lattice:", out["lattice"])
 
-    (ROOT / "analysis" / "results_actuation.json").write_text(json.dumps(out, indent=1, default=float))
+    (ROOT / "analysis" / f"results_actuation{SUFFIX}.json").write_text(json.dumps(out, indent=1, default=float))
     plot(p, bar, maps, top, us, w_ext, w_ret, nS, nR)
     plot_traces(p, px, w_ext, w_ret, gap_mid, rw_set, rw_reset)
 
@@ -396,7 +400,7 @@ def plot(p, bar, maps, top, us, w_ext, w_ret, nS, nR):
     fig.suptitle(f"Finger outcome vs extend/retract point (hinge at u=0, tip top {top} mm, "
                  "x = nominal action)", fontsize=10)
     fig.tight_layout()
-    fig.savefig(FIG / "finger_windows.png", dpi=130)
+    fig.savefig(FIG / f"finger_windows{SUFFIX}.png", dpi=130)
 
     # geometry overview
     fig, ax = plt.subplots(figsize=(11, 5.2))
@@ -408,7 +412,8 @@ def plot(p, bar, maps, top, us, w_ext, w_ret, nS, nR):
         draw(ax, pose(secb, 0, du=du), "#2f6fb4", 0.35)
         draw(ax, pose(secb, 90, du=du), "#d1495b", 0.20)
         ax.add_patch(plt.Circle((du, 0), p.wire_d / 2, color="#666", zorder=5))
-        ax.add_patch(plt.Circle(tuple(np.array(p.pin_pos) + [du, 0]), p.pin_d / 2, color="#333", zorder=5))
+        if p.pin_d > 0:
+            ax.add_patch(plt.Circle(tuple(np.array(p.pin_pos) + [du, 0]), p.pin_d / 2, color="#333", zorder=5))
     for du in (-p.pitch_u, 0):
         draw(ax, affinity.translate(bar, du, 0), "#2f353d", 0.95)
     u = p.hinge_a + p.half + p.gap / 2
@@ -419,13 +424,13 @@ def plot(p, bar, maps, top, us, w_ext, w_ret, nS, nR):
     ax.text(u, w_ret - 4.6, "finger extended in the gap: carriage moving right resets the row below (u=0),\n"
             "moving left sets the row above (u=10). Dashed: retracted.", ha="center", fontsize=8, color="#1d6f66")
     ax.set_aspect("equal")
-    ax.set_xlim(-15, 17); ax.set_ylim(w_ret - 6, 7.5)
+    ax.set_xlim(-p.pitch_u - p.half - 1, p.pitch_u + p.half + 1); ax.set_ylim(w_ret - 6, p.half + 3.5)
     ax.set_xlabel("u [mm] (across rows; +u = up-left on the display)")
     ax.set_ylabel("w [mm] (+ = towards viewer)")
     ax.set_title("Three rows in section: A (blue), B (red), sweep (grey), front stop bars (dark), fingers")
     ax.grid(alpha=0.3)
     fig.tight_layout()
-    fig.savefig(FIG / "section_rows_stops_finger.png", dpi=130)
+    fig.savefig(FIG / f"section_rows_stops_finger{SUFFIX}.png", dpi=130)
 
 
 def plot_traces(p, px, w_ext, w_ret, gap_mid, rw_set, rw_reset):
@@ -450,7 +455,7 @@ def plot_traces(p, px, w_ext, w_ret, gap_mid, rw_set, rw_reset):
         ax.plot([t[0] for t in tr], [t[1] for t in tr], "k-", lw=0.8)
         ax.plot(0, 0, "k+")
         ax.set_aspect("equal")
-        ax.set_xlim(-8, 8); ax.set_ylim(-8.5, 7)
+        ax.set_xlim(-p.half - 3, p.half + 3); ax.set_ylim(-p.half - 4.5, p.half + 3)
         ax.set_xlabel("u [mm], row frame (hinge at 0)"); ax.set_ylabel("w [mm]")
         ax.set_title(title, fontsize=9)
         ax.grid(alpha=0.3)
@@ -459,7 +464,7 @@ def plot_traces(p, px, w_ext, w_ret, gap_mid, rw_set, rw_reset):
         ax2.set_xlabel("tip u", fontsize=7); ax2.set_ylabel("θ°", fontsize=7)
         ax2.tick_params(labelsize=6)
     fig.tight_layout()
-    fig.savefig(FIG / "finger_traces.png", dpi=130)
+    fig.savefig(FIG / f"finger_traces{SUFFIX}.png", dpi=130)
 
 
 if __name__ == "__main__":

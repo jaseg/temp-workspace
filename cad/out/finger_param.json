@@ -1,0 +1,348 @@
+{
+ "commands": [
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "theta",
+    "expression": "0 deg"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "t",
+    "expression": "0 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "w_tip",
+    "expression": "-3.5 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "u0",
+    "expression": "6.0 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "x0",
+    "expression": "7.0 mm"
+   }
+  },
+  {
+   "command": "parameters.add",
+   "params": {
+    "name": "tip_r",
+    "expression": "0.5 mm"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "YZ",
+    "name": "BrickSec"
+   }
+  },
+  {
+   "command": "sketch.rectangle.two_point",
+   "params": {
+    "p0": [
+     -5.0,
+     -5.0
+    ],
+    "p1": [
+     5.0,
+     5.0
+    ]
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": 20.0,
+    "name": "BrickBlock",
+    "body_name": "Brick"
+   }
+  },
+  {
+   "command": "solid.fillet",
+   "params": {
+    "edges": [
+     [
+      10.0,
+      5.0,
+      -5.0
+     ],
+     [
+      10.0,
+      -5.0,
+      5.0
+     ]
+    ],
+    "radius": 2.5858,
+    "name": "BrickRounds"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1.55,
+    "height": 22.0,
+    "base": [
+     -1,
+     0,
+     0
+    ],
+    "axis": "X",
+    "operation": "cut",
+    "targets": [
+     "Brick"
+    ],
+    "name": "BrickBore"
+   }
+  },
+  {
+   "command": "solid.move",
+   "params": {
+    "bodies": [
+     "Brick"
+    ],
+    "axis": [
+     1,
+     0,
+     0
+    ],
+    "origin": [
+     0,
+     0,
+     0
+    ],
+    "angle": "theta",
+    "name": "Flip"
+   }
+  },
+  {
+   "command": "appearance.assign",
+   "params": {
+    "bodies": [
+     "Brick"
+    ],
+    "color": "#f6c85f"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "YZ",
+    "name": "Bar0Sec",
+    "offset": -1.0
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      -6.1843,
+      2.0
+     ],
+     [
+      -6.4741,
+      2.6993
+     ],
+     [
+      -6.85,
+      3.361
+     ],
+     [
+      -6.85,
+      5.0
+     ],
+     [
+      -5.15,
+      5.0
+     ],
+     [
+      -5.15,
+      3.361
+     ],
+     [
+      -5.5259,
+      2.6993
+     ],
+     [
+      -5.8157,
+      2.0
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": 22.0,
+    "name": "Bar0",
+    "body_name": "Bar0"
+   }
+  },
+  {
+   "command": "appearance.assign",
+   "params": {
+    "bodies": [
+     "Bar0"
+    ],
+    "color": "#2f353d"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "YZ",
+    "name": "Bar1Sec",
+    "offset": -1.0
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      5.8157,
+      2.0
+     ],
+     [
+      5.5259,
+      2.6993
+     ],
+     [
+      5.15,
+      3.361
+     ],
+     [
+      5.15,
+      5.0
+     ],
+     [
+      6.85,
+      5.0
+     ],
+     [
+      6.85,
+      3.361
+     ],
+     [
+      6.4741,
+      2.6993
+     ],
+     [
+      6.1843,
+      2.0
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "distance": 22.0,
+    "name": "Bar1",
+    "body_name": "Bar1"
+   }
+  },
+  {
+   "command": "appearance.assign",
+   "params": {
+    "bodies": [
+     "Bar1"
+    ],
+    "color": "#2f353d"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": 1.5,
+    "height": 24.0,
+    "base": [
+     -2,
+     0.0,
+     0
+    ],
+    "axis": "X",
+    "operation": "new",
+    "body_name": "Wire1",
+    "name": "Wire1"
+   }
+  },
+  {
+   "command": "appearance.assign",
+   "params": {
+    "bodies": [
+     "Wire1"
+    ],
+    "color": "#9aa1a9"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "diameter": "2*tip_r",
+    "height": "w_tip - (-14.871067811865476 mm)",
+    "base": [
+     "x0 + t*0.70710678",
+     "u0 - t*0.70710678",
+     "-14.871067811865476 mm"
+    ],
+    "axis": "Z",
+    "operation": "new",
+    "body_name": "Finger",
+    "name": "FingerPin"
+   }
+  },
+  {
+   "command": "solid.sphere",
+   "params": {
+    "radius": "tip_r",
+    "center": [
+     "x0 + t*0.70710678",
+     "u0 - t*0.70710678",
+     "w_tip"
+    ],
+    "operation": "join",
+    "targets": [
+     "Finger"
+    ],
+    "name": "FingerDome"
+   }
+  },
+  {
+   "command": "appearance.assign",
+   "params": {
+    "bodies": [
+     "Finger"
+    ],
+    "color": "#2a9d8f"
+   }
+  }
+ ]
+}

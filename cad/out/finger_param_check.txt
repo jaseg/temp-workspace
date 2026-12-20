@@ -1,0 +1,7 @@
+ u_tip   w_tip  theta  clear  contact
+ +5.20   -3.50   84.5  True   True
+ +4.30   -3.50   58.0  True   True
+ +3.40   -4.35   38.5  True   True
+ +2.50   -4.90   27.0  True   True
+ +1.70   -5.25   18.0  True   True
+ +0.80   -5.45   10.0  True   True

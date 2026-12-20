@@ -27,14 +27,14 @@ from shapely.ops import unary_union
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "analysis"))
-from geom import SQ2, Params, stop_bar  # noqa: E402
+from geom import SQ2, Params, light_pocket, section, stop_bar  # noqa: E402
 from bistability import halfplane, regions  # noqa: E402
 
 OUT = ROOT / "cad" / "out"
 OUT.mkdir(parents=True, exist_ok=True)
 CLI = [str(Path(sys.executable).with_name("solidcraft"))]  # console script from `pip install solidcraft`
 
-P = replace(Params(), pin_d=2.0)        # hinge offset 0.5 mm, 2 mm dowel
+P = Params()                             # Jan's brick: 10 x 10 x 20, centred hinge, no dowel
 A = P.hinge_a
 C = np.array([A, -A])                    # block centre relative to the hinge (state A)
 H = P.half
@@ -43,11 +43,13 @@ TOOTH_T = 1.0                            # tooth thickness (X)
 RING_T, RING_D = 0.3, 2.6                # thrust rings on both faces of each tooth
 WIRE_HOLE = 1.6                          # wire clearance in the teeth (wire is 1.5)
 BOSS_R = 1.6                             # tooth boss around the wire; bottom at w = -1.6
-FINGER_TOP = -2.0                        # extended finger tip top (analysis/actuation.py)
+FINGER_TOP = -P.half + 2.0               # extended finger tip top, 2 mm above the back faces (analysis/actuation.py)
 TIP_R = P.finger_r
-X0, X1 = -3.0, 64.0                      # grille extent along the rows
+X0 = -3.0                                # grille extent along the rows
+X1 = (N_PIX - 1) * P.pitch_s + P.pitch_s / 2 + P.length + P.gap + 1.0
 CHEEK_T = 2.0
-PATH_SQ2Y = 28.0                         # carriage path: sqrt2 * y = 28 -> crosses rows 0,1,2 at e = 2,1,0 mm
+PATH_SQ2Y = P.pitch_s + P.length / 2 + 1.0  # carriage path sqrt2*y: crosses rows 0,1,2 at e = +1, 0, -1 mm from pixel centres
+NOSE_TOP = -math.hypot(P.half, P.half) - 2 * P.finger_r - 1.0  # guide nose top: below the retracted tip, which clears the deepest sweep by 0.5 mm
 
 
 def pix_x0(j, i):
@@ -87,16 +89,17 @@ def build_pixel(s: Script, name="Pixel", x0=0.0, du=0.0):
       radius=P.corner_r, name=f"{name}Rounds")
     s("solid.cylinder", diameter=P.bore_d, height=P.length + 2, base=[x0 - 1, du, 0], axis="X",
       operation="cut", targets=[name], name=f"{name}Bore")
-    px, pw = P.pin_pos
-    s("solid.cylinder", diameter=P.pin_d, height=P.pin_len + 0.5 + 1, base=[x0 + P.length + 1, px + du, pw],
-      axis=[-1, 0, 0], operation="cut", targets=[name], name=f"{name}DowelHole")
+    if P.pin_d > 0:
+        px, pw = P.pin_pos
+        s("solid.cylinder", diameter=P.pin_d, height=P.pin_len + 0.5 + 1, base=[x0 + P.length + 1, px + du, pw],
+          axis=[-1, 0, 0], operation="cut", targets=[name], name=f"{name}DowelHole")
 
 
 def tooth_profile():
     """Tooth section (row-j frame): wire boss + strut up to the stop bar in the gap above."""
     bar = stop_bar(P)
     gap_c = A + H + P.gap / 2
-    strut = LineString([(0, 0), (gap_c - 0.2, 2.6)]).buffer(0.9, cap_style=2)
+    strut = LineString([(0, 0), (gap_c - 0.2, 0.6 * H)]).buffer(0.9, cap_style=2)
     boss = Point(0, 0).buffer(BOSS_R, resolution=24)
     t = unary_union([boss, strut, bar.buffer(0)])
     # keep it above the finger zone and inside the gap/bar band
@@ -173,6 +176,21 @@ def main():
     run(["run", str(OUT / "pixel_ballast_modifier.json"), "--out", str(OUT / "pixel_ballast_modifier.stl"),
          "--quiet"])
 
+    # cut-down variant: pocket on the never-visible side, 1.2 mm end caps left for stiffness
+    cp = replace(P, cut_light=True, skin_t=0.9)
+    sec_full = section(replace(cp, cut_light=False), with_bore=False)
+    pocket = light_pocket(cp, sec_full)
+    s = Script()
+    build_pixel(s, name="PixelCut")
+    parts = pocket.geoms if pocket.geom_type == "MultiPolygon" else [pocket]
+    for k, part in enumerate(parts):
+        s.sketch_poly(f"Pocket{k + 1}Sec", poly_pts(part, tol=0.03), offset=1.2)
+        s("solid.extrude", distance=P.length - 2.4, operation="cut", targets=["PixelCut"], name=f"Pocket{k + 1}")
+    s("appearance.assign", bodies=["PixelCut"], color="#f2efe6")
+    s.save(OUT / "pixel_cutdown.json")
+    run(["run", str(OUT / "pixel_cutdown.json"), "--out", str(OUT / "pixel_cutdown.step"),
+         "--out", str(OUT / "pixel_cutdown.stl"), "--save", str(OUT / "pixel_cutdown.sc"), "--quiet"])
+
     # grille (pixel mount for a 3-row coupon)
     s = Script()
     g = build_grille(s)
@@ -189,11 +207,13 @@ def main():
         for i in range(N_PIX):
             nm = f"Pixel_r{j}_c{i}"
             build_pixel(s, nm, x0=pix_x0(j, i), du=j * P.pitch_u)
-            px, pw = P.pin_pos
-            s("solid.cylinder", diameter=P.pin_d, height=P.pin_len,
-              base=[pix_x0(j, i) + P.length - P.pin_len, px + j * P.pitch_u, pw], axis="X", operation="new",
-              body_name=f"Dowel_r{j}_c{i}", name=f"Dowel_r{j}_c{i}")
-            coupon += [nm, f"Dowel_r{j}_c{i}"]
+            coupon.append(nm)
+            if P.pin_d > 0:
+                px, pw = P.pin_pos
+                s("solid.cylinder", diameter=P.pin_d, height=P.pin_len,
+                  base=[pix_x0(j, i) + P.length - P.pin_len, px + j * P.pitch_u, pw], axis="X", operation="new",
+                  body_name=f"Dowel_r{j}_c{i}", name=f"Dowel_r{j}_c{i}")
+                coupon.append(f"Dowel_r{j}_c{i}")
         s("solid.cylinder", diameter=P.wire_d, height=X1 - X0 + 2 * CHEEK_T + 4, base=[X0 - CHEEK_T - 2, j * P.pitch_u, 0],
           axis="X", operation="new", body_name=f"Wire_r{j}", name=f"Wire_r{j}")
         coupon.append(f"Wire_r{j}")
@@ -216,7 +236,7 @@ def main():
         s("solid.cylinder", diameter=4.3, height=32, base=[xd - 16, yd + dy, rod_z], axis="X", operation="cut",
           targets=["Carriage"], name=f"CarriageBore{k}")
     # finger guide nose, top kept below the deepest pixel sweep (-5.7)
-    s("solid.cylinder", diameter=3.2, height=(rod_z + 4) * -1 - 8.0, base=[xd, yd, rod_z + 4], axis="Z",
+    s("solid.cylinder", diameter=3.2, height=NOSE_TOP - (rod_z + 4), base=[xd, yd, rod_z + 4], axis="Z",
       operation="join", targets=["Carriage"], name="GuideNose")
     s("solid.cylinder", diameter=1.35, height=40, base=[xd, yd, rod_z - 10], axis="Z", operation="cut",
       targets=["Carriage"], name="GuideBore")
@@ -243,6 +263,19 @@ def main():
     run(["run", str(OUT / "assembly.json"), "--out", str(OUT / "assembly.step"), "--save", str(OUT / "assembly.sc"),
          "--quiet"])
     print("actuator finger at display x=%.2f y=%.2f" % (xd, yd))
+
+    # ---------------- renders for the report ----------------
+    fig = ROOT / "figures"
+    shots = [("pixel.sc", "cad_pixel.png", "iso"), ("pixel_cutdown.sc", "cad_pixel_cutdown.png",
+              {"target": [10, 0, 0], "yaw": 0.6, "pitch": 0.5, "distance": 45}),
+             ("grille.sc", "cad_grille.png", "iso"), ("assembly.sc", "cad_assembly_iso.png", "iso"),
+             ("assembly.sc", "cad_assembly_top.png", "top"), ("assembly.sc", "cad_assembly_rear.png", "bottom")]
+    for src, png, view in shots:
+        cam = ["--camera", json.dumps(view)] if isinstance(view, dict) else ["--view", view]
+        run(["snapshot", "--in", str(OUT / src), "--out", str(fig / png), "--width", "1200", "--height", "900",
+             "--no-grid", "--no-axes"] + cam)
+    for f in OUT.glob("*.bak"):
+        f.unlink()
 
 
 def run(args):

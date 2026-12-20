@@ -27,7 +27,7 @@ from shapely.geometry import Point, Polygon, box
 from shapely import affinity
 
 sys.path.insert(0, str(Path(__file__).parent))
-from geom import G, SQ2, Params, free_play, pose, rot, section, stop_bar, sweep  # noqa: E402
+from geom import BAL_HI, BAL_LO, G, SQ2, Params, free_play, pose, rot, section, stop_bar, sweep  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 FIG = ROOT / "figures"
@@ -36,10 +36,12 @@ FIG.mkdir(exist_ok=True)
 DIAG = np.array([1.0, -1.0]) / SQ2  # ballast direction in the A frame
 
 
-def halfplane(c: float, extent: float = 50) -> Polygon:
-    """Region {x . DIAG >= c} (hinge-centred)."""
-    t = np.array([1.0, 1.0]) / SQ2  # tangent
-    o = DIAG * c
+def halfplane(c: float, phi_deg: float = -45.0, extent: float = 50) -> Polygon:
+    """Region {x . n >= c} with n = (cos phi, sin phi) (hinge-centred). phi = -45 deg is the diagonal."""
+    n = np.array([math.cos(math.radians(phi_deg)), math.sin(math.radians(phi_deg))])
+    t = np.array([-n[1], n[0]])
+    o = n * c
+    DIAG = n
     pts = [o + t * extent, o + t * extent + DIAG * extent, o - t * extent + DIAG * extent, o - t * extent]
     return Polygon(pts)
 
@@ -65,7 +67,7 @@ def mass_props(p: Params, ballast_c: float | None, d_hi: float, d_lo: float):
     if ballast_c is None:
         bal = Polygon()
     else:
-        bal = interior.intersection(halfplane(ballast_c))
+        bal = interior.intersection(halfplane(*np.atleast_1d(ballast_c)))
     rest = interior.difference(bal)
     Lmid = p.length - 2 * p.cap_t
     parts = [  # (area polygon, density fraction, length)
@@ -155,11 +157,13 @@ def evaluate(p: Params, ballast_c, d_hi, d_lo):
 def best_ballast(p: Params, d_hi, d_lo):
     """Pick the ballast cut that maximises min(hold_A, hold_B)."""
     best = None
-    for c in np.linspace(-3.0, 4.0, 57):
-        r = evaluate(p, c, d_hi, d_lo)
-        key = min(r["hold_A_Nmm"], r["hold_B_Nmm"])
-        if best is None or key > best[0]:
-            best = (key, c, r)
+    phis = (-45.0,) if not p.cut_light else tuple(np.arange(-90.0, 0.01, 7.5))
+    for phi in phis:
+        for c in np.linspace(-3.0, 4.0, 29):
+            r = evaluate(p, (c, phi), d_hi, d_lo)
+            key = min(r["hold_A_Nmm"], r["hold_B_Nmm"])
+            if best is None or key > best[0]:
+                best = (key, (float(c), float(phi)), r)
     return best[1], best[2]
 
 
@@ -188,15 +192,14 @@ def sweep_metrics(p: Params):
                 stop_free_play_deg=fp, back_face_A=back_A, back_face_B=back_B)
 
 
-REC_A = 0.5    # recommended hinge offset [mm]
-REC_PIN = 2.0  # recommended steel dowel diameter [mm] (0 = infill only)
+REC_A = 0.0    # chosen hinge offset [mm]: centred
+REC_PIN = 0.0  # chosen steel dowel diameter [mm]: none
+CUT_SKIN = 0.9  # wall left on the cut-down (light) side [mm]
 
 STRATS = {  # name: (ballast cut, ballast infill, rest infill, pin diameter)
     "uniform 15%": (None, 0.15, 0.15, 0.0),
     "infill ballast 100/15%": ("opt", 1.0, 0.15, 0.0),
     "infill ballast 100/0%": ("opt", 1.0, 0.0, 0.0),
-    "infill ballast + 2 mm pin": ("opt", 1.0, 0.15, 2.0),
-    "infill ballast + 3 mm pin": ("opt", 1.0, 0.15, 3.0),
 }
 COLS = {"uniform 15%": "#8a8f98", "infill ballast 100/15%": "#2f6fb4", "infill ballast 100/0%": "#6fa8dc",
         "infill ballast + 2 mm pin": "#d1495b", "infill ballast + 3 mm pin": "#f2a541"}
@@ -213,7 +216,7 @@ def main():
             pp = replace(p, pin_d=pin)
             if c == "opt":
                 c_best, r = best_ballast(pp, dh, dl)
-                r["ballast_c"] = float(c_best)
+                r["ballast_c"] = list(c_best)
             else:
                 r = evaluate(pp, None, dh, dl)
             row[name] = r
@@ -225,34 +228,44 @@ def main():
 
     # sensitivity to the corner radius at the recommended hinge
     corner = []
-    for rc in (1.5, 2.0, 2.5, 3.0):
-        p = replace(base, corner_r=rc, hinge_a=REC_A, pin_d=REC_PIN)
+    for reach in (5.5, 5.75, 6.0, 6.25):
+        p = replace(base, corner_reach=reach, hinge_a=REC_A, pin_d=REC_PIN)
         sm = sweep_metrics(p)
-        c_best, r = best_ballast(p, 1.0, 0.15)
-        corner.append(dict(corner_r=rc, **sm, hold=r["hold_A_Nmm"], friction=r["friction_Nmm"]))
+        c_best, r = best_ballast(p, BAL_HI, BAL_LO)
+        corner.append(dict(corner_reach=reach, corner_r=p.corner_r, **sm, hold=r["hold_A_Nmm"],
+                           friction=r["friction_Nmm"]))
 
     # friction sensitivity: mu x thrust ring radius x hinge offset
     fric = []
     for ro in (1.3, 1.9):
         for mu in (0.2, 0.35, 0.5):
             for a in (0.0, 0.5):
-                for pin in (0.0, 2.0, 3.0):
+                for pin in (0.0,):
                     p = replace(base, hinge_a=a, mu=mu, thrust_ro=ro, pin_d=pin)
-                    _, r = best_ballast(p, 1.0, 0.15)
+                    _, r = best_ballast(p, BAL_HI, BAL_LO)
                     fric.append(dict(thrust_ro=ro, mu=mu, hinge_a=a, pin_d=pin, ratio=r["hold_over_friction"],
                                      dead_band_deg=r["dead_band_deg"]))
     rec_p = replace(base, hinge_a=REC_A, pin_d=REC_PIN)
-    c_rec, rec = best_ballast(rec_p, 1.0, 0.15)
-    rec["ballast_c"] = float(c_rec)
+    c_rec, rec = best_ballast(rec_p, BAL_HI, BAL_LO)
+    rec["ballast_c"] = list(c_rec)
+    # cut-down variant: only the front (+w) and +u faces are ever seen, so hollow out the light side
+    cut = []
+    for mu in (0.2, 0.35, 0.5):
+        for p in (replace(rec_p, mu=mu), replace(rec_p, mu=mu, cut_light=True, skin_t=CUT_SKIN)):
+            c_b, r = best_ballast(p, BAL_HI, BAL_LO)
+            cut.append(dict(cut_light=p.cut_light, mu=mu, ballast=list(c_b), mass_g=r["mass_g"],
+                            hold_A_Nmm=r["hold_A_Nmm"], hold_B_Nmm=r["hold_B_Nmm"],
+                            ratio=r["hold_over_friction"]))
+            print(f"cut={p.cut_light} mu={mu}: {r['hold_over_friction']:.2f}x m={r['mass_g']:.3f} g c={c_b}")
     out = dict(params=asdict(base), recommended=dict(hinge_a=REC_A, **rec, **sweep_metrics(rec_p)),
-               table=table, corner_sensitivity=corner, friction_sensitivity=fric)
+               table=table, corner_sensitivity=corner, friction_sensitivity=fric, cut_down=cut)
     (ROOT / "analysis" / "results_bistability.json").write_text(json.dumps(out, indent=1))
     plot(base, a_vals, table)
 
 
 def plot(base, a_vals, table):
     fig, axs = plt.subplots(1, 3, figsize=(15, 4.4))
-    cols = COLS
+    cols = {k: COLS[k] for k in STRATS}
     bad = [r["hinge_a"] for r in table if not r["front_stops_ok"]]
     ax = axs[0]
     for name, col in cols.items():
@@ -295,9 +308,9 @@ def plot(base, a_vals, table):
 
     # cross-section diagram at the recommended offset
     p = replace(base, hinge_a=REC_A, pin_d=REC_PIN)
-    c_best, r = best_ballast(p, 1.0, 0.15)
+    c_best, r = best_ballast(p, BAL_HI, BAL_LO)
     full, shell, interior = regions(p)
-    bal = interior.intersection(halfplane(c_best))
+    bal = interior.intersection(halfplane(*c_best))
     fig, axs = plt.subplots(1, 2, figsize=(11, 5.2))
     ax = axs[0]
     draw(ax, shell, "#2f353d", 0.9)
@@ -305,18 +318,21 @@ def plot(base, a_vals, table):
     draw(ax, interior.difference(bal), "#2f6fb4", 0.25)
     ax.plot(0, 0, "k+", ms=12)
     ax.add_patch(plt.Circle((0, 0), p.wire_d / 2, color="#999", zorder=5))
-    ax.add_patch(plt.Circle(tuple(p.pin_pos), p.pin_d / 2, color="#555", zorder=5))
-    ax.annotate(f"Ø{p.pin_d:g} steel dowel", tuple(p.pin_pos), xytext=(10, -28), textcoords="offset points",
+    if p.pin_d > 0:
+      ax.add_patch(plt.Circle(tuple(p.pin_pos), p.pin_d / 2, color="#555", zorder=5))
+      ax.annotate(f"Ø{p.pin_d:g} steel dowel", tuple(p.pin_pos), xytext=(10, -28), textcoords="offset points",
                 arrowprops=dict(arrowstyle="-", lw=0.6))
     ax.plot(r["com_u"], r["com_w"], "o", color="#f2a541", ms=8, zorder=6)
     ax.annotate("CoM", (r["com_u"], r["com_w"]), xytext=(6, -12), textcoords="offset points")
-    ax.annotate("", xy=(-3.5, -5.8), xytext=(-1, -5.8), arrowprops=dict(arrowstyle="->"))
-    ax.text(-2.4, -6.4, "g/√2", ha="center")
-    ax.set_title(f"Section, state A, hinge offset a={p.hinge_a} mm\nred: 100% infill, blue: 15%, dark: walls")
+    yy = -p.half - 1.6
+    ax.annotate("", xy=(-3.5, yy), xytext=(-1, yy), arrowprops=dict(arrowstyle="->"))
+    ax.text(-2.4, yy - 0.7, "g/√2", ha="center")
+    ax.set_title(f"Section, state A, hinge offset a={p.hinge_a} mm\nred: 100% infill, blue: 0% (hollow), dark: walls")
     ax.set_xlabel("u [mm] (display plane, up-left)")
     ax.set_ylabel("w [mm] (towards viewer)")
     ax.set_aspect("equal")
-    ax.set_xlim(-7, 7); ax.set_ylim(-7, 7)
+    L = p.half + 2.5
+    ax.set_xlim(-L, L); ax.set_ylim(-L, L)
     ax.grid(alpha=0.3)
 
     ax = axs[1]
@@ -326,11 +342,35 @@ def plot(base, a_vals, table):
         draw(ax, pose(sec, t, du=p.pitch_u), col, 0.35 if t != 45 else 0.2)
     ax.set_title("Rows j and j+1: A (blue), mid-flip (grey), B (red)")
     ax.set_aspect("equal")
-    ax.set_xlim(-8, 18); ax.set_ylim(-8, 8)
+    ax.set_xlim(-p.half - 3, p.pitch_u + p.half + 3); ax.set_ylim(-p.half - 3, p.half + 3)
     ax.set_xlabel("u [mm]")
     ax.grid(alpha=0.3)
     fig.tight_layout()
     fig.savefig(FIG / "section_ballast.png", dpi=130)
+
+    # the cut-down variant next to the full brick
+    fig, axs = plt.subplots(1, 2, figsize=(10.5, 5.2))
+    for ax, pp, ttl in ((axs[0], p, "Full brick"),
+                        (axs[1], replace(p, cut_light=True, skin_t=CUT_SKIN), "Cut-down back faces")):
+        c_b, rr = best_ballast(pp, BAL_HI, BAL_LO)
+        full, shell, interior = regions(pp)
+        bal = interior.intersection(halfplane(*c_b))
+        draw(ax, shell, "#2f353d", 0.9)
+        draw(ax, bal, "#d1495b", 0.8)
+        draw(ax, interior.difference(bal), "#2f6fb4", 0.25)
+        ax.add_patch(plt.Circle((0, 0), pp.wire_d / 2, color="#999", zorder=5))
+        ax.plot(rr["com_u"], rr["com_w"], "o", color="#f2a541", ms=8, zorder=6)
+        ax.set_title(f"{ttl}: {rr['mass_g']:.2f} g, hold/friction {rr['hold_over_friction']:.2f}x "
+                     f"(mu={pp.mu})", fontsize=10)
+        ax.set_aspect("equal")
+        L = pp.half + 1.5
+        ax.set_xlim(-L, L); ax.set_ylim(-L, L)
+        ax.set_xlabel("u [mm]  (+u face = visible in state B)")
+        ax.grid(alpha=0.3)
+    axs[0].set_ylabel("w [mm]  (+w face = visible in state A)")
+    fig.suptitle("Red: 100 % infill ballast, blue: 0 %, dark: walls. Orange dot: centre of mass.", fontsize=10)
+    fig.tight_layout()
+    fig.savefig(FIG / "section_cutdown.png", dpi=130)
 
 
 def draw(ax, geom, color, alpha):
