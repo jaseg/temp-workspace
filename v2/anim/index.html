@@ -33,7 +33,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--cob)}
 </style>
 </head>
 <body>
-<header><h1>Pin in the end-cam groove</h1><p>Fixed display frame: wire and frame stand still, the brick turns, the finger moves with the carriage. 16×8×8 brick, zero-drift layout.</p></header>
+<header><h1>Pin in the end-cam groove</h1><p>Fixed display frame: wire and frame stand still, the brick turns, the finger moves with the carriage. 16×8×8 one-piece wedge brick, v3 printable groove (as printed, 0.2 mm layers), zero-drift layout.</p></header>
 <div id="stage"><div id="load">Loading model…</div><div id="hud"></div></div>
 <main>
 <div class="row"><b>Stroke</b><span id="modes" class="row" style="margin:0"></span></div>
@@ -44,7 +44,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--cob)}
 <div><span class="sw" style="background:#e9e4d8;border:1px solid #888"></span>Brick, the one being driven. Its two visible faces are drawn orange.</div>
 <div><span class="sw" style="background:#d4502a"></span>Pin tip (Ø2) of the lever finger; see-through grey: the lever plate behind it.</div>
 <div><span class="sw" style="background:#9aa0a6"></span>Ø1.5 wire, fixed. Viewer is on the −Y side, the carriage on +Y.</div>
-<div>Set runs right to left at the top end; reset runs left to right at the bottom end. At 0.5 m/s the clip shown is 37 ms of carriage travel (the turn itself 11 ms); here it runs about 100× slower, or 400× with Slow.</div>
+<div>Set runs right to left at the top end; reset runs left to right at the bottom end. At 0.5 m/s the clip shown is 37 ms of carriage travel (the turn itself 16 ms; past about 45° the real brick may run ahead of the pin and coast onto its stop); here it runs about 100× slower, or 400× with Slow.</div>
 </div>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -52,13 +52,25 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--cob)}
 <script>
 {
 const SQ2 = Math.SQRT2;
-const P = {e: 4.5, ua: -2, ub: 2, wt: -3.9, r: 1.0};
+const P = {e: 3.7232, ua: -2.8440, ub: 2.8440, wt: -3.9, r: 1.0, thd: 0.35, ramp: 1.2};
 // display frame (X right, Y away from viewer, Z up) -> three.js (x, y up, z towards viewer)
 const D = (x, y, z) => new THREE.Vector3(x, z, -y);
 const ES = [1 / SQ2, 0, 1 / SQ2], EU = [-1 / SQ2, 0, 1 / SQ2], EW = [0, -1, 0];
 const rowToDisp = (s, u, w) => [0, 1, 2].map(i => s * ES[i] + u * EU[i] + w * EW[i]);
-const cyc = x => { x = Math.min(1, Math.max(0, x)); return x - Math.sin(2 * Math.PI * x) / (2 * Math.PI); };
-const thSet = u => 0.5 * Math.PI * cyc((u - P.ua) / (P.ub - P.ua));
+// v3 motion law: dtheta/du capped at P.thd with sine-squared ramps (keeps every groove wall printable at <= 45 deg)
+const LAW = (() => {
+  const L = P.ub - P.ua, N = 2000, xs = [], th = [0];
+  const d = x => Math.min(P.thd * Math.sin(0.5 * Math.PI * Math.min(1, x / P.ramp)) ** 2, P.thd * Math.sin(0.5 * Math.PI * Math.min(1, (L - x) / P.ramp)) ** 2);
+  for (let i = 0; i <= N; i++) xs.push(L * i / N);
+  for (let i = 1; i <= N; i++) th.push(th[i - 1] + 0.5 * (d(xs[i]) + d(xs[i - 1])) * (L / N));
+  const k = 0.5 * Math.PI / th[N];
+  return {L, N, th: th.map(v => v * k)};
+})();
+const thSet = u => {
+  const x = (u - P.ua) / LAW.L * LAW.N;
+  if (x <= 0) return 0; if (x >= LAW.N) return 0.5 * Math.PI;
+  const i = Math.floor(x), f = x - i; return LAW.th[i] * (1 - f) + LAW.th[i + 1] * f;
+};
 const MODES = [
   {id: "setA", label: "Set, brick in A", e: P.e, u0: -6.5, u1: 6.5, th: u => thSet(u), dir: "carriage right → left"},
   {id: "setB", label: "Set, brick already in B", e: P.e, u0: -6.5, u1: 6.5, th: u => Math.PI / 2, dir: "carriage right → left (bypass)"},
@@ -154,7 +166,7 @@ function place(u) {
   hud.textContent = `${mode.dir} · finger X ${X.toFixed(1)} mm · brick ${(th * 180 / Math.PI).toFixed(0)}°`;
 }
 function setView(v) {
-  const sc = mode.e > 0 ? 4.5 : -4.5, tgt = D(...rowToDisp(sc, 0, -1));
+  const sc = mode.e > 0 ? P.e : -P.e, tgt = D(...rowToDisp(sc, 0, -1));
   const asp = Math.max(0.3, stage.clientWidth / stage.clientHeight), span = 24;   // mm that must fit across
   const dist = (span / 2) / Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) / Math.min(1, asp);
   ctl.target.copy(tgt);

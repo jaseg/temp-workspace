@@ -1,5 +1,7 @@
 # Clean end cam for the zero-drift layout (v2/endcam2)
 
+> Superseded by `v2/endcam3/` (printable law, no knife edge, one-piece wedge).
+
 This replaces `v2/endcam/`. That version's voxel-carved channel was hard to read and its model was stepped.
 
 Layout: 16×8×8 bricks, 4 mm end gaps (20 mm pitch along the row), odd rows shifted 10. A horizontal finger line then crosses every row at the same offset e from the brick centre.
