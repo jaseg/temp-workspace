@@ -13,6 +13,25 @@ The 45° only shows up in the carriage path. Moving the carriage horizontally on
 
 *Left: the display face. The teal line is one finger's horizontal path. The red bars are where the finger is up during a reset (carriage moving right) and the orange bars during a set (moving left). Right: the same path in the row frame. It runs at 45° across the brick, entering from the gap.*
 
+## Why a rotating, sliding contact is still a 2-D problem
+
+Seen from the brick, the tip does two things at once: it turns around the wire (because the brick turns), and it slides along the wire (because the carriage path runs at 45° to the row). So its path relative to the brick is a real 3-D space curve (panel 2 below). That is correct, and it is still a planar problem, for two reasons:
+
+1. **The brick only ever turns about one fixed axis, the wire (s).** A rotation about s moves every point within its own s = const plane. It never moves anything along s.
+2. **The brick is a prism along s, so every s = const slice is the same section.** Sliding along s therefore brings the tip to a slice that looks exactly like the one it left.
+
+Put together, whether the tip overlaps the brick depends only on where the tip is in the section plane, in the brick's own rotating frame: the u and w coordinates of the relative path. Projecting the 3-D relative path onto the section (panel 3) loses nothing. The contact is then an ordinary planar cam-and-follower problem: the follower (the tip) runs along a known curve in the plane, and the cam (the section) turns about a fixed point. Every simulation in this note works that way: it turns the section, moves the tip in (u, w), and resolves overlaps there.
+
+![relative path](../figures/relative_path.png)
+
+*Simulated reset stroke. 1: in the fixed row frame the brick turns and the tip runs straight. 2: in the brick's own frame the tip's path is a 3-D curve (it turns with respect to the brick and slides 7 mm along it). 3: its projection onto the section. The tip slides about 3.5 mm across the brick's −w face, and that is the whole contact.*
+
+Where s does still matter:
+
+* **The ends of the brick.** The projection only holds while the tip is between the brick's end faces. That is why the crossing offset e is limited (see the finger pitch).
+* **Friction.** The sliding velocity at the contact has a component along s. Friction opposes the full 3-D sliding direction, so part of it points along the wire (pushing the brick axially against its thrust ring) and only the rest acts in the section plane. The stroke simulations here are geometric and don't model tip friction, so this doesn't change their results, but it matters for the force on the finger and on the thrust ring.
+* **Anything that varies along s breaks the 2-D reduction.** A helical ridge, a chamfered end or a cut-out is a different section at different s. Then the contact has to be resolved in 3-D, with the tip's actual s at each step. The helix analysis (`analysis/helix.py`) does that: it samples the ridge in (s, u, w), checks overlap against the tip's cylinder at its current s, u and w, and turns the brick about s until they clear.
+
 ## Frames
 
 | | row frame (this repo) | Jan's `flipblock.sc` before `Move1` |
