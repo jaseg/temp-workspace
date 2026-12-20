@@ -6,3 +6,4 @@ cad/out/frames/
 *.npz
 v2/brick/coupon_p0.stl
 *.log
+v2/anim/brick_cam.stl

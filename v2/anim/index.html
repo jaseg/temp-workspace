@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>End cam engagement, 3-D</title>
+<meta name="claude:search" content="Interactive 3-D animation of a flip-pixel brick being turned by a pin finger running in a helical groove at the brick's end. The viewer plays the set, bypass and reset strokes in a fixed display frame and switches between front, back, top, side and wire-axis views. Looks like an engineering viewer with a blue title strip and a grey 3-D stage.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#111,#e8ecf7);--pale:light-dark(#eef2ff,#141a2e);--cob:#1240e0;--mut:light-dark(#555,#9aa3b8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--cob);color:#fff;padding:10px 16px}
+h1{font:600 22px/1.1 "Space Grotesk",Inter,sans-serif;margin:0}
+header p{margin:4px 0 0;font-size:13px;opacity:.9}
+#stage{position:relative;width:100%;height:min(62vh,640px);background:linear-gradient(#dfe4ec,#b9c1cd)}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+#hud{position:absolute;left:10px;top:8px;font:600 13px/1.35 Inter,sans-serif;color:#1d2430;background:#ffffffcc;padding:6px 9px;border-radius:6px;pointer-events:none}
+#load{position:absolute;inset:0;display:grid;place-items:center;font-weight:600;color:#1d2430}
+main{max-width:1240px;margin:0 auto;padding:12px 16px 24px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.row b{font-size:13px;color:var(--mut);font-weight:600;width:100%}
+button{font:600 14px Inter,sans-serif;min-height:44px;padding:0 14px;border-radius:8px;border:1.5px solid var(--cob);background:var(--bg);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--cob);color:#fff}
+button:focus-visible,input:focus-visible{outline:3px solid #f2b134;outline-offset:2px}
+input[type=range]{flex:1 1 220px;height:44px;accent-color:var(--cob)}
+label{display:flex;gap:6px;align-items:center;min-height:44px;font-size:14px}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--cob)}
+.key{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:8px 18px;background:var(--pale);padding:12px 14px;border-radius:8px;font-size:14px;margin-top:10px}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+</style>
+</head>
+<body>
+<header><h1>Pin in the end-cam groove</h1><p>Fixed display frame: wire and frame stand still, the brick turns, the finger moves with the carriage. 16×8×8 brick, zero-drift layout.</p></header>
+<div id="stage"><div id="load">Loading model…</div><div id="hud"></div></div>
+<main>
+<div class="row"><b>Stroke</b><span id="modes" class="row" style="margin:0"></span></div>
+<div class="row"><b>View, square to the display (drag to orbit, pinch to zoom)</b><span id="views" class="row" style="margin:0"></span></div>
+<div class="row"><button id="play" aria-pressed="true">Pause</button><input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Stroke position"><button id="slow" aria-pressed="false">Slow ×0.25</button></div>
+<div class="row"><label><input type="checkbox" id="ghost"> See-through brick</label><label><input type="checkbox" id="nb"> Neighbour bricks</label></div>
+<div class="key">
+<div><span class="sw" style="background:#e9e4d8;border:1px solid #888"></span>Brick, the one being driven. Its two visible faces are drawn orange.</div>
+<div><span class="sw" style="background:#d4502a"></span>Pin tip (Ø2) of the lever finger; see-through grey: the lever plate behind it.</div>
+<div><span class="sw" style="background:#9aa0a6"></span>Ø1.5 wire, fixed. Viewer is on the −Y side, the carriage on +Y.</div>
+<div>Set runs right to left at the top end; reset runs left to right at the bottom end. At 0.5 m/s the clip shown is 37 ms of carriage travel (the turn itself 11 ms); here it runs about 100× slower, or 400× with Slow.</div>
+</div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const SQ2 = Math.SQRT2;
+const P = {e: 4.5, ua: -2, ub: 2, wt: -3.9, r: 1.0};
+// display frame (X right, Y away from viewer, Z up) -> three.js (x, y up, z towards viewer)
+const D = (x, y, z) => new THREE.Vector3(x, z, -y);
+const ES = [1 / SQ2, 0, 1 / SQ2], EU = [-1 / SQ2, 0, 1 / SQ2], EW = [0, -1, 0];
+const rowToDisp = (s, u, w) => [0, 1, 2].map(i => s * ES[i] + u * EU[i] + w * EW[i]);
+const cyc = x => { x = Math.min(1, Math.max(0, x)); return x - Math.sin(2 * Math.PI * x) / (2 * Math.PI); };
+const thSet = u => 0.5 * Math.PI * cyc((u - P.ua) / (P.ub - P.ua));
+const MODES = [
+  {id: "setA", label: "Set, brick in A", e: P.e, u0: -6.5, u1: 6.5, th: u => thSet(u), dir: "carriage right → left"},
+  {id: "setB", label: "Set, brick already in B", e: P.e, u0: -6.5, u1: 6.5, th: u => Math.PI / 2, dir: "carriage right → left (bypass)"},
+  {id: "resB", label: "Reset, brick in B", e: -P.e, u0: 6.5, u1: -6.5, th: u => Math.PI / 2 - thSet(-u), dir: "carriage left → right"},
+];
+const VIEWS = [
+  {id: "back", label: "Back (from carriage)", d: [0, 1, 0], up: [0, 0, 1]},
+  {id: "front", label: "Front (viewer)", d: [0, -1, 0], up: [0, 0, 1]},
+  {id: "top", label: "Top", d: [0, 0, 1], up: [0, 1, 0]},
+  {id: "side", label: "Side (along X)", d: [1, 0, 0], up: [0, 0, 1]},
+  {id: "wire", label: "Along the wire", d: [1 / SQ2, 0, 1 / SQ2], up: [-1 / SQ2, 0, 1 / SQ2]},
+  {id: "iso", label: "Back iso", d: [0.55, 0.75, 0.38], up: [0, 0, 1]},
+];
+let mode = MODES[0], t = 0, playing = true, slow = false, last = performance.now();
+const stage = document.getElementById("stage"), hud = document.getElementById("hud");
+const renderer = new THREE.WebGLRenderer({antialias: true, alpha: true});
+renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+stage.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+const cam = new THREE.PerspectiveCamera(30, 1, 0.5, 500);
+const ctl = new THREE.OrbitControls(cam, renderer.domElement);
+ctl.enableDamping = true;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x6a7080, 0.5));
+const sun = new THREE.DirectionalLight(0xffffff, 0.6); sun.position.set(30, 60, 40); scene.add(sun);
+const sun2 = new THREE.DirectionalLight(0xffffff, 0.35); sun2.position.set(-30, 20, -50); scene.add(sun2);
+
+function parseSTL(buf) {
+  const dv = new DataView(buf), n = dv.getUint32(80, true), pos = new Float32Array(n * 9);
+  for (let i = 0; i < n; i++) for (let k = 0; k < 9; k++) pos[i * 9 + k] = dv.getFloat32(84 + i * 50 + 12 + k * 4, true);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  g.computeVertexNormals();
+  return g;
+}
+// body CAD frame (X=u', Y=w', Z=s) -> row frame at angle th, then display, then three.js
+function brickMatrix(th, s0, u0) {
+  const c = Math.cos(th), s = Math.sin(th);
+  const cu = [c * EU[0] + s * EW[0], c * EU[1] + s * EW[1], c * EU[2] + s * EW[2]];   // body u' axis in display
+  const cw = [-s * EU[0] + c * EW[0], -s * EU[1] + c * EW[1], -s * EU[2] + c * EW[2]]; // body w'
+  const o = rowToDisp(s0, u0, 0);
+  const A = D(...cu), B = D(...cw), C = D(...ES), O = D(...o);
+  const m = new THREE.Matrix4();
+  m.set(A.x, B.x, C.x, O.x, A.y, B.y, C.y, O.y, A.z, B.z, C.z, O.z, 0, 0, 0, 1);
+  return m;
+}
+const matBrick = new THREE.MeshStandardMaterial({color: 0xd8d0bc, roughness: 0.75, metalness: 0, side: THREE.DoubleSide});
+const matGhost = new THREE.MeshStandardMaterial({color: 0xe9e4d8, roughness: 0.75, transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide});
+const matNb = new THREE.MeshStandardMaterial({color: 0xb9b4a8, roughness: 0.9});
+const matPin = new THREE.MeshStandardMaterial({color: 0xd4502a, roughness: 0.5});
+const matLever = new THREE.MeshStandardMaterial({color: 0x5b6470, roughness: 0.6, transparent: true, opacity: 0.45, depthWrite: false});
+const matWire = new THREE.MeshStandardMaterial({color: 0x9aa0a6, metalness: 0.6, roughness: 0.35});
+const matFace = new THREE.MeshBasicMaterial({color: 0xf2b134, side: THREE.DoubleSide});
+let brick, faces, nbs = [];
+
+// wire
+{
+  const g = new THREE.CylinderGeometry(0.75, 0.75, 70, 20);
+  const w = new THREE.Mesh(g, matWire);
+  w.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), D(...ES).normalize());
+  scene.add(w);
+}
+// visible faces as thin orange skins, in the body frame (front +w' face, side +u' face), children of the brick
+function faceSkins() {
+  const grp = new THREE.Group();
+  const f1 = new THREE.Mesh(new THREE.PlaneGeometry(6.56, 16), matFace); // +w' face: u' -2.56..4 at w'=4.02
+  f1.position.set(0.72, 4.02, 0); f1.rotation.x = Math.PI / 2; grp.add(f1);
+  const f2 = new THREE.Mesh(new THREE.PlaneGeometry(6.56, 16), matFace); // +u' face: w' -2.56..4 at u'=4.02
+  f2.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0)));
+  f2.position.set(4.02, 0.72, 0); grp.add(f2);
+  grp.matrixAutoUpdate = false;
+  return grp;
+}
+// pin (along display Y) and lever block behind it
+const pinGrp = new THREE.Group();
+{
+  const len = 2.4;
+  const pin = new THREE.Mesh(new THREE.CylinderGeometry(P.r, P.r, len, 32), matPin);
+  pin.rotation.x = Math.PI / 2; pin.position.set(0, 0, -len / 2); pinGrp.add(pin);   // tip at local z=0, extends to -z (= +Y, back)
+  const lev = new THREE.Mesh(new THREE.BoxGeometry(12, 2.4, 1.6), matLever);   // lever plate: long along X, thin in Z
+  lev.position.set(4, 0, -len - 0.8); pinGrp.add(lev);
+  scene.add(pinGrp);
+}
+function place(u) {
+  const th = mode.th(u);
+  brick.matrix.copy(brickMatrix(th, 0, 0)); faces.matrix.copy(brick.matrix);
+  const s = mode.e - u;
+  const p = rowToDisp(s, u, P.wt);
+  pinGrp.position.copy(D(...p));
+  const X = p[0];
+  hud.textContent = `${mode.dir} · finger X ${X.toFixed(1)} mm · brick ${(th * 180 / Math.PI).toFixed(0)}°`;
+}
+function setView(v) {
+  const sc = mode.e > 0 ? 4.5 : -4.5, tgt = D(...rowToDisp(sc, 0, -1));
+  const asp = Math.max(0.3, stage.clientWidth / stage.clientHeight), span = 24;   // mm that must fit across
+  const dist = (span / 2) / Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) / Math.min(1, asp);
+  ctl.target.copy(tgt);
+  cam.position.copy(tgt.clone().add(D(...v.d).normalize().multiplyScalar(dist)));
+  cam.up.copy(D(...v.up).normalize());
+  cam.lookAt(tgt); ctl.update();
+  document.querySelectorAll("#views button").forEach(b => b.setAttribute("aria-pressed", b.dataset.id === v.id));
+}
+let view = VIEWS[0];
+document.getElementById("modes").innerHTML = MODES.map(m => `<button data-id="${m.id}" aria-pressed="${m === mode}">${m.label}</button>`).join("");
+document.getElementById("views").innerHTML = VIEWS.map(v => `<button data-id="${v.id}" aria-pressed="${v === view}">${v.label}</button>`).join("");
+document.getElementById("modes").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  mode = MODES.find(m => m.id === b.dataset.id); t = 0;
+  document.querySelectorAll("#modes button").forEach(x => x.setAttribute("aria-pressed", x === b));
+  setView(view);
+});
+document.getElementById("views").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  view = VIEWS.find(v => v.id === b.dataset.id); setView(view);
+});
+const playBtn = document.getElementById("play"), scrub = document.getElementById("scrub"), slowBtn = document.getElementById("slow");
+playBtn.addEventListener("click", () => { playing = !playing; playBtn.textContent = playing ? "Pause" : "Play"; playBtn.setAttribute("aria-pressed", playing); });
+slowBtn.addEventListener("click", () => { slow = !slow; slowBtn.setAttribute("aria-pressed", slow); });
+scrub.addEventListener("input", () => { t = scrub.value / 1000; playing = false; playBtn.textContent = "Play"; playBtn.setAttribute("aria-pressed", false); });
+document.getElementById("ghost").addEventListener("change", e => { if (brick) brick.material = e.target.checked ? matGhost : matBrick; });
+document.getElementById("nb").addEventListener("change", e => nbs.forEach(n => n.visible = e.target.checked));
+if (matchMedia("(prefers-reduced-motion: reduce)").matches) { playing = false; playBtn.textContent = "Play"; playBtn.setAttribute("aria-pressed", false); }
+
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(stage);
+
+function frame(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  if (playing) { t += dt / (slow ? 16 : 4); if (t > 1.15) t = -0.1; scrub.value = Math.round(Math.min(1, Math.max(0, t)) * 1000); }
+  const tt = Math.min(1, Math.max(0, t));
+  if (brick) place(mode.u0 + (mode.u1 - mode.u0) * tt);
+  ctl.update(); renderer.render(scene, cam);
+  requestAnimationFrame(frame);
+}
+
+fetch("brick_cam.stl").then(r => r.arrayBuffer()).then(buf => {
+  const g = parseSTL(buf);
+  brick = new THREE.Mesh(g, matBrick); brick.matrixAutoUpdate = false; scene.add(brick);
+  faces = faceSkins(); scene.add(faces);
+  // neighbours: same row +-20 along s, rows +-1 shifted by 10 (all at rest in A or B)
+  for (const [ds, du, th] of [[20, 0, 0], [-20, 0, Math.PI / 2], [10, 10, Math.PI / 2], [-10, 10, 0], [10, -10, 0], [-10, -10, Math.PI / 2]]) {
+    const m = new THREE.Mesh(g, matNb); m.matrixAutoUpdate = false; m.visible = false; m.matrix.copy(brickMatrix(th, ds, du)); scene.add(m); nbs.push(m);
+  }
+  document.getElementById("load").remove();
+  resize(); setView(view); requestAnimationFrame(frame);
+}).catch(() => { document.getElementById("load").textContent = "The 3-D model could not be loaded."; });
+}
+</script>
+</body>
+</html>
