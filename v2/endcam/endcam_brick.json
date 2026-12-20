@@ -1,0 +1,3803 @@
+{
+"commands": [
+{
+"command": "sketch.create",
+"params": {
+"plane": "XY",
+"offset": "-8.0 mm",
+"name": "Host"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+4.0,
+-2.5617
+],
+[
+3.8667,
+-2.7589
+],
+[
+3.7085,
+-2.9681
+],
+[
+3.539,
+-3.1682
+],
+[
+3.3588,
+-3.3588
+],
+[
+3.1682,
+-3.539
+],
+[
+2.9681,
+-3.7085
+],
+[
+2.7589,
+-3.8667
+],
+[
+2.5617,
+-4.0
+],
+[
+-4.0,
+-4.0
+],
+[
+-3.9974,
+2.5658
+],
+[
+-3.8497,
+2.7825
+],
+[
+-3.7085,
+2.9681
+],
+[
+-3.539,
+3.1682
+],
+[
+-3.3588,
+3.3588
+],
+[
+-3.1682,
+3.539
+],
+[
+-2.9681,
+3.7085
+],
+[
+-2.7589,
+3.8667
+],
+[
+-2.5617,
+4.0
+],
+[
+4.0,
+4.0
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+0,
+0
+],
+"diameter": 1.6
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": "7.0 mm",
+"operation": "new",
+"name": "HostX",
+"body_name": "Brick"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": "XY",
+"offset": "-1.0 mm",
+"name": "CamBlock"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+0.0,
+-4.75
+],
+[
+-4.75,
+-4.75
+],
+[
+-4.75,
+0.0
+],
+[
+-4.0,
+0.0
+],
+[
+-4.0,
+2.5617
+],
+[
+-3.8667,
+2.7589
+],
+[
+-3.7085,
+2.9681
+],
+[
+-3.539,
+3.1682
+],
+[
+-3.3588,
+3.3588
+],
+[
+-3.1682,
+3.539
+],
+[
+-2.9681,
+3.7085
+],
+[
+-2.7589,
+3.8667
+],
+[
+-2.5617,
+4.0
+],
+[
+4.0,
+4.0
+],
+[
+4.0,
+-2.5617
+],
+[
+3.8667,
+-2.7589
+],
+[
+3.7085,
+-2.9681
+],
+[
+3.539,
+-3.1682
+],
+[
+3.3588,
+-3.3588
+],
+[
+3.1682,
+-3.539
+],
+[
+2.9681,
+-3.7085
+],
+[
+2.7589,
+-3.8667
+],
+[
+2.5617,
+-4.0
+],
+[
+0.0,
+-4.0
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.circle.center",
+"params": {
+"center": [
+0,
+0
+],
+"diameter": 1.6
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": "9.0 mm",
+"operation": "join",
+"name": "CamBlockX",
+"targets": [
+"Brick"
+]
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": {
+"origin": [
+-2.5,
+-7.5,
+-3.0
+],
+"x_dir": [
+0.0,
+-0.707107,
+0.707107
+],
+"y_dir": [
+-0.0,
+0.707107,
+0.707107
+]
+},
+"name": "F000Sk"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-1.7000000000000002,
+-1.15
+],
+[
+1.7000000000000002,
+-1.15
+],
+[
+1.7000000000000002,
+1.15
+],
+[
+-1.7000000000000002,
+1.15
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": "9 mm",
+"operation": "cut",
+"targets": [
+"Brick"
+],
+"name": "F000"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": {
+"origin": [
+-2.5,
+-7.25,
+-2.75
+],
+"x_dir": [
+0.0,
+-0.707107,
+0.707107
+],
+"y_dir": [
+-0.0,
+0.707107,
+0.707107
+]
+},
+"name": "F001Sk"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-1.7000000000000002,
+-1.15
+],
+[
+1.7000000000000002,
+-1.15
+],
+[
+1.7000000000000002,
+1.15
+],
+[
+-1.7000000000000002,
+1.15
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": "9 mm",
+"operation": "cut",
+"targets": [
+"Brick"
+],
+"name": "F001"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": {
+"origin": [
+-2.5,
+-7.0,
+-2.5
+],
+"x_dir": [
+0.0,
+-0.707107,
+0.707107
+],
+"y_dir": [
+-0.0,
+0.707107,
+0.707107
+]
+},
+"name": "F002Sk"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-1.7000000000000002,
+-1.15
+],
+[
+1.7000000000000002,
+-1.15
+],
+[
+1.7000000000000002,
+1.15
+],
+[
+-1.7000000000000002,
+1.15
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": "9 mm",
+"operation": "cut",
+"targets": [
+"Brick"
+],
+"name": "F002"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": {
+"origin": [
+-2.5,
+-6.75,
+-2.25
+],
+"x_dir": [
+0.0,
+-0.707107,
+0.707107
+],
+"y_dir": [
+-0.0,
+0.707107,
+0.707107
+]
+},
+"name": "F003Sk"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-1.7000000000000002,
+-1.15
+],
+[
+1.7000000000000002,
+-1.15
+],
+[
+1.7000000000000002,
+1.15
+],
+[
+-1.7000000000000002,
+1.15
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": "9 mm",
+"operation": "cut",
+"targets": [
+"Brick"
+],
+"name": "F003"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": {
+"origin": [
+-2.5,
+-6.5,
+-2.0
+],
+"x_dir": [
+0.0,
+-0.707107,
+0.707107
+],
+"y_dir": [
+-0.0,
+0.707107,
+0.707107
+]
+},
+"name": "F004Sk"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-1.7000000000000002,
+-1.15
+],
+[
+1.7000000000000002,
+-1.15
+],
+[
+1.7000000000000002,
+1.15
+],
+[
+-1.7000000000000002,
+1.15
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": "9 mm",
+"operation": "cut",
+"targets": [
+"Brick"
+],
+"name": "F004"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": {
+"origin": [
+-2.5,
+-6.25,
+-1.75
+],
+"x_dir": [
+0.0,
+-0.707107,
+0.707107
+],
+"y_dir": [
+-0.0,
+0.707107,
+0.707107
+]
+},
+"name": "F005Sk"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-1.7000000000000002,
+-1.15
+],
+[
+1.7000000000000002,
+-1.15
+],
+[
+1.7000000000000002,
+1.15
+],
+[
+-1.7000000000000002,
+1.15
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": "9 mm",
+"operation": "cut",
+"targets": [
+"Brick"
+],
+"name": "F005"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": {
+"origin": [
+-2.5,
+-6.0,
+-1.5
+],
+"x_dir": [
+0.0,
+-0.707107,
+0.707107
+],
+"y_dir": [
+-0.0,
+0.707107,
+0.707107
+]
+},
+"name": "F006Sk"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-1.7000000000000002,
+-1.15
+],
+[
+1.7000000000000002,
+-1.15
+],
+[
+1.7000000000000002,
+1.15
+],
+[
+-1.7000000000000002,
+1.15
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": "9 mm",
+"operation": "cut",
+"targets": [
+"Brick"
+],
+"name": "F006"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": {
+"origin": [
+-2.5,
+-5.75,
+-1.25
+],
+"x_dir": [
+0.0,
+-0.707107,
+0.707107
+],
+"y_dir": [
+-0.0,
+0.707107,
+0.707107
+]
+},
+"name": "F007Sk"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-1.7000000000000002,
+-1.15
+],
+[
+1.7000000000000002,
+-1.15
+],
+[
+1.7000000000000002,
+1.15
+],
+[
+-1.7000000000000002,
+1.15
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": "9 mm",
+"operation": "cut",
+"targets": [
+"Brick"
+],
+"name": "F007"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": {
+"origin": [
+-2.5,
+-5.5,
+-1.0
+],
+"x_dir": [
+0.0,
+-0.707107,
+0.707107
+],
+"y_dir": [
+-0.0,
+0.707107,
+0.707107
+]
+},
+"name": "F008Sk"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-1.7000000000000002,
+-1.15
+],
+[
+1.7000000000000002,
+-1.15
+],
+[
+1.7000000000000002,
+1.15
+],
+[
+-1.7000000000000002,
+1.15
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": "9 mm",
+"operation": "cut",
+"targets": [
+"Brick"
+],
+"name": "F008"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": {
+"origin": [
+-2.5,
+-5.25,
+-0.75
+],
+"x_dir": [
+0.0,
+-0.707107,
+0.707107
+],
+"y_dir": [
+-0.0,
+0.707107,
+0.707107
+]
+},
+"name": "F009Sk"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-1.7000000000000002,
+-1.15
+],
+[
+1.7000000000000002,
+-1.15
+],
+[
+1.7000000000000002,
+1.15
+],
+[
+-1.7000000000000002,
+1.15
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": "9 mm",
+"operation": "cut",
+"targets": [
+"Brick"
+],
+"name": "F009"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": {
+"origin": [
+-2.5,
+-5.0,
+-0.5
+],
+"x_dir": [
+0.0,
+-0.707107,
+0.707107
+],
+"y_dir": [
+-0.0,
+0.707107,
+0.707107
+]
+},
+"name": "F010Sk"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-1.7000000000000002,
+-1.15
+],
+[
+1.7000000000000002,
+-1.15
+],
+[
+1.7000000000000002,
+1.15
+],
+[
+-1.7000000000000002,
+1.15
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": "9 mm",
+"operation": "cut",
+"targets": [
+"Brick"
+],
+"name": "F010"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": {
+"origin": [
+-2.5,
+-4.75,
+-0.25
+],
+"x_dir": [
+0.0,
+-0.707107,
+0.707107
+],
+"y_dir": [
+-0.0,
+0.707107,
+0.707107
+]
+},
+"name": "F011Sk"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-1.6062500000000002,
+-1.15
+],
+[
+1.6062500000000002,
+-1.15
+],
+[
+1.6062500000000002,
+1.15
+],
+[
+-1.6062500000000002,
+1.15
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": "9 mm",
+"operation": "cut",
+"targets": [
+"Brick"
+],
+"name": "F011"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": {
+"origin": [
+-2.5,
+-4.5,
+0.0
+],
+"x_dir": [
+0.0,
+-0.707107,
+0.707107
+],
+"y_dir": [
+-0.0,
+0.707107,
+0.707107
+]
+},
+"name": "F012Sk"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-1.5125000000000002,
+-1.15
+],
+[
+1.5125000000000002,
+-1.15
+],
+[
+1.5125000000000002,
+1.15
+],
+[
+-1.5125000000000002,
+1.15
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": "9 mm",
+"operation": "cut",
+"targets": [
+"Brick"
+],
+"name": "F012"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": {
+"origin": [
+-2.5,
+-4.25,
+0.25
+],
+"x_dir": [
+0.0,
+-0.707107,
+0.707107
+],
+"y_dir": [
+-0.0,
+0.707107,
+0.707107
+]
+},
+"name": "F013Sk"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-1.4187500000000002,
+-1.15
+],
+[
+1.4187500000000002,
+-1.15
+],
+[
+1.4187500000000002,
+1.15
+],
+[
+-1.4187500000000002,
+1.15
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": "9 mm",
+"operation": "cut",
+"targets": [
+"Brick"
+],
+"name": "F013"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": {
+"origin": [
+-2.5,
+-4.0,
+0.5
+],
+"x_dir": [
+0.0,
+-0.707107,
+0.707107
+],
+"y_dir": [
+-0.0,
+0.707107,
+0.707107
+]
+},
+"name": "F014Sk"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-1.3250000000000002,
+-1.15
+],
+[
+1.3250000000000002,
+-1.15
+],
+[
+1.3250000000000002,
+1.15
+],
+[
+-1.3250000000000002,
+1.15
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": "9 mm",
+"operation": "cut",
+"targets": [
+"Brick"
+],
+"name": "F014"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": {
+"origin": [
+-2.5,
+-3.75,
+0.75
+],
+"x_dir": [
+0.0,
+-0.707107,
+0.707107
+],
+"y_dir": [
+-0.0,
+0.707107,
+0.707107
+]
+},
+"name": "F015Sk"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-1.2312500000000002,
+-1.15
+],
+[
+1.2312500000000002,
+-1.15
+],
+[
+1.2312500000000002,
+1.15
+],
+[
+-1.2312500000000002,
+1.15
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": "9 mm",
+"operation": "cut",
+"targets": [
+"Brick"
+],
+"name": "F015"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": {
+"origin": [
+-2.5,
+-3.5,
+1.0
+],
+"x_dir": [
+0.0,
+-0.707107,
+0.707107
+],
+"y_dir": [
+-0.0,
+0.707107,
+0.707107
+]
+},
+"name": "F016Sk"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-1.1375000000000002,
+-1.15
+],
+[
+1.1375000000000002,
+-1.15
+],
+[
+1.1375000000000002,
+1.15
+],
+[
+-1.1375000000000002,
+1.15
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": "9 mm",
+"operation": "cut",
+"targets": [
+"Brick"
+],
+"name": "F016"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": {
+"origin": [
+-2.5,
+-3.25,
+1.25
+],
+"x_dir": [
+0.0,
+-0.707107,
+0.707107
+],
+"y_dir": [
+-0.0,
+0.707107,
+0.707107
+]
+},
+"name": "F017Sk"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-1.0437500000000002,
+-1.15
+],
+[
+1.0437500000000002,
+-1.15
+],
+[
+1.0437500000000002,
+1.15
+],
+[
+-1.0437500000000002,
+1.15
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": "9 mm",
+"operation": "cut",
+"targets": [
+"Brick"
+],
+"name": "F017"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": {
+"origin": [
+-2.5,
+-3.0,
+1.5
+],
+"x_dir": [
+0.0,
+-0.707107,
+0.707107
+],
+"y_dir": [
+-0.0,
+0.707107,
+0.707107
+]
+},
+"name": "F018Sk"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-0.9500000000000001,
+-1.15
+],
+[
+0.9500000000000001,
+-1.15
+],
+[
+0.9500000000000001,
+1.15
+],
+[
+-0.9500000000000001,
+1.15
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": "9 mm",
+"operation": "cut",
+"targets": [
+"Brick"
+],
+"name": "F018"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": {
+"origin": [
+-2.5,
+-2.75,
+1.75
+],
+"x_dir": [
+0.0,
+-0.707107,
+0.707107
+],
+"y_dir": [
+-0.0,
+0.707107,
+0.707107
+]
+},
+"name": "F019Sk"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-0.9500000000000001,
+-1.15
+],
+[
+0.9500000000000001,
+-1.15
+],
+[
+0.9500000000000001,
+1.15
+],
+[
+-0.9500000000000001,
+1.15
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": "9 mm",
+"operation": "cut",
+"targets": [
+"Brick"
+],
+"name": "F019"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": {
+"origin": [
+-2.5,
+-2.5,
+2.0
+],
+"x_dir": [
+0.0,
+-0.707107,
+0.707107
+],
+"y_dir": [
+-0.0,
+0.707107,
+0.707107
+]
+},
+"name": "F020Sk"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-0.9500000000000001,
+-1.15
+],
+[
+0.9500000000000001,
+-1.15
+],
+[
+0.9500000000000001,
+1.15
+],
+[
+-0.9500000000000001,
+1.15
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": "9 mm",
+"operation": "cut",
+"targets": [
+"Brick"
+],
+"name": "F020"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": {
+"origin": [
+-2.5,
+-2.25,
+2.25
+],
+"x_dir": [
+0.0,
+-0.707107,
+0.707107
+],
+"y_dir": [
+-0.0,
+0.707107,
+0.707107
+]
+},
+"name": "F021Sk"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-0.9500000000000001,
+-1.15
+],
+[
+0.9500000000000001,
+-1.15
+],
+[
+0.9500000000000001,
+1.15
+],
+[
+-0.9500000000000001,
+1.15
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": "9 mm",
+"operation": "cut",
+"targets": [
+"Brick"
+],
+"name": "F021"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": {
+"origin": [
+-2.48046,
+-2.02418,
+2.5
+],
+"x_dir": [
+0.006867,
+-0.707073,
+0.707107
+],
+"y_dir": [
+-0.006867,
+0.707073,
+0.707107
+]
+},
+"name": "F022Sk"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-0.9500000000000001,
+-1.15
+],
+[
+0.9500000000000001,
+-1.15
+],
+[
+0.9500000000000001,
+1.15
+],
+[
+-0.9500000000000001,
+1.15
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": "9 mm",
+"operation": "cut",
+"targets": [
+"Brick"
+],
+"name": "F022"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": {
+"origin": [
+-2.38203,
+-1.90747,
+2.75
+],
+"x_dir": [
+0.045567,
+-0.705637,
+0.707107
+],
+"y_dir": [
+-0.045567,
+0.705637,
+0.707107
+]
+},
+"name": "F023Sk"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-0.9500000000000001,
+-1.15
+],
+[
+0.9500000000000001,
+-1.15
+],
+[
+0.9500000000000001,
+1.15
+],
+[
+-0.9500000000000001,
+1.15
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": "9 mm",
+"operation": "cut",
+"targets": [
+"Brick"
+],
+"name": "F023"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": {
+"origin": [
+-2.26504,
+-1.83565,
+3.0
+],
+"x_dir": [
+0.099125,
+-0.700124,
+0.707107
+],
+"y_dir": [
+-0.099125,
+0.700124,
+0.707107
+]
+},
+"name": "F024Sk"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-0.9500000000000001,
+-1.15
+],
+[
+0.9500000000000001,
+-1.15
+],
+[
+0.9500000000000001,
+1.15
+],
+[
+-0.9500000000000001,
+1.15
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": "9 mm",
+"operation": "cut",
+"targets": [
+"Brick"
+],
+"name": "F024"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": {
+"origin": [
+-2.13449,
+-1.80457,
+3.25
+],
+"x_dir": [
+0.166838,
+-0.687143,
+0.707107
+],
+"y_dir": [
+-0.166838,
+0.687143,
+0.707107
+]
+},
+"name": "F025Sk"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-0.9500000000000001,
+-1.15
+],
+[
+0.9500000000000001,
+-1.15
+],
+[
+0.9500000000000001,
+1.15
+],
+[
+-0.9500000000000001,
+1.15
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": "9 mm",
+"operation": "cut",
+"targets": [
+"Brick"
+],
+"name": "F025"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": {
+"origin": [
+-1.99583,
+-1.80739,
+3.5
+],
+"x_dir": [
+0.246039,
+-0.662921,
+0.707107
+],
+"y_dir": [
+-0.246039,
+0.662921,
+0.707107
+]
+},
+"name": "F026Sk"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-0.9500000000000001,
+-1.15
+],
+[
+0.9500000000000001,
+-1.15
+],
+[
+0.9500000000000001,
+1.15
+],
+[
+-0.9500000000000001,
+1.15
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": "9 mm",
+"operation": "cut",
+"targets": [
+"Brick"
+],
+"name": "F026"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": {
+"origin": [
+-1.85487,
+-1.83629,
+3.75
+],
+"x_dir": [
+0.332101,
+-0.624267,
+0.707107
+],
+"y_dir": [
+-0.332101,
+0.624267,
+0.707107
+]
+},
+"name": "F027Sk"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-0.9500000000000001,
+-1.15
+],
+[
+0.9500000000000001,
+-1.15
+],
+[
+0.9500000000000001,
+1.15
+],
+[
+-0.9500000000000001,
+1.15
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": "9 mm",
+"operation": "cut",
+"targets": [
+"Brick"
+],
+"name": "F027"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": {
+"origin": [
+-1.71777,
+-1.88395,
+4.0
+],
+"x_dir": [
+0.418933,
+-0.569645,
+0.707107
+],
+"y_dir": [
+-0.418933,
+0.569645,
+0.707107
+]
+},
+"name": "F028Sk"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-0.9500000000000001,
+-1.15
+],
+[
+0.9500000000000001,
+-1.15
+],
+[
+0.9500000000000001,
+1.15
+],
+[
+-0.9500000000000001,
+1.15
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": "9 mm",
+"operation": "cut",
+"targets": [
+"Brick"
+],
+"name": "F028"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": {
+"origin": [
+-1.59099,
+-1.94454,
+4.25
+],
+"x_dir": [
+0.5,
+-0.5,
+0.707107
+],
+"y_dir": [
+-0.5,
+0.5,
+0.707107
+]
+},
+"name": "F029Sk"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-0.9500000000000001,
+-1.15
+],
+[
+0.9500000000000001,
+-1.15
+],
+[
+0.9500000000000001,
+1.15
+],
+[
+-0.9500000000000001,
+1.15
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": "9 mm",
+"operation": "cut",
+"targets": [
+"Brick"
+],
+"name": "F029"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": {
+"origin": [
+-1.48115,
+-2.014,
+4.5
+],
+"x_dir": [
+0.569645,
+-0.418933,
+0.707107
+],
+"y_dir": [
+-0.569645,
+0.418933,
+0.707107
+]
+},
+"name": "F030Sk"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-0.9500000000000001,
+-1.15
+],
+[
+0.9500000000000001,
+-1.15
+],
+[
+0.9500000000000001,
+1.15
+],
+[
+-0.9500000000000001,
+1.15
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": "9 mm",
+"operation": "cut",
+"targets": [
+"Brick"
+],
+"name": "F030"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": {
+"origin": [
+-1.39487,
+-2.0897,
+4.75
+],
+"x_dir": [
+0.624267,
+-0.332101,
+0.707107
+],
+"y_dir": [
+-0.624267,
+0.332101,
+0.707107
+]
+},
+"name": "F031Sk"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-0.9500000000000001,
+-1.15
+],
+[
+0.9500000000000001,
+-1.15
+],
+[
+0.9500000000000001,
+1.15
+],
+[
+-0.9500000000000001,
+1.15
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": "9 mm",
+"operation": "cut",
+"targets": [
+"Brick"
+],
+"name": "F031"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": {
+"origin": [
+-1.33864,
+-2.16981,
+5.0
+],
+"x_dir": [
+0.662921,
+-0.246039,
+0.707107
+],
+"y_dir": [
+-0.662921,
+0.246039,
+0.707107
+]
+},
+"name": "F032Sk"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-0.9500000000000001,
+-1.15
+],
+[
+0.9500000000000001,
+-1.15
+],
+[
+0.9500000000000001,
+1.15
+],
+[
+-0.9500000000000001,
+1.15
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": "9 mm",
+"operation": "cut",
+"targets": [
+"Brick"
+],
+"name": "F032"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": {
+"origin": [
+-1.31869,
+-2.25246,
+5.25
+],
+"x_dir": [
+0.687143,
+-0.166838,
+0.707107
+],
+"y_dir": [
+-0.687143,
+0.166838,
+0.707107
+]
+},
+"name": "F033Sk"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-0.9500000000000001,
+-1.15
+],
+[
+0.9500000000000001,
+-1.15
+],
+[
+0.9500000000000001,
+1.15
+],
+[
+-0.9500000000000001,
+1.15
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": "9 mm",
+"operation": "cut",
+"targets": [
+"Brick"
+],
+"name": "F033"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": {
+"origin": [
+-1.34058,
+-2.33513,
+5.5
+],
+"x_dir": [
+0.700124,
+-0.099125,
+0.707107
+],
+"y_dir": [
+-0.700124,
+0.099125,
+0.707107
+]
+},
+"name": "F034Sk"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-0.9500000000000001,
+-1.15
+],
+[
+0.9500000000000001,
+-1.15
+],
+[
+0.9500000000000001,
+1.15
+],
+[
+-0.9500000000000001,
+1.15
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": "9 mm",
+"operation": "cut",
+"targets": [
+"Brick"
+],
+"name": "F034"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": {
+"origin": [
+-1.40851,
+-2.41425,
+5.75
+],
+"x_dir": [
+0.705637,
+-0.045567,
+0.707107
+],
+"y_dir": [
+-0.705637,
+0.045567,
+0.707107
+]
+},
+"name": "F035Sk"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-0.9500000000000001,
+-1.15
+],
+[
+0.9500000000000001,
+-1.15
+],
+[
+0.9500000000000001,
+1.15
+],
+[
+-0.9500000000000001,
+1.15
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": "9 mm",
+"operation": "cut",
+"targets": [
+"Brick"
+],
+"name": "F035"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": {
+"origin": [
+-1.52421,
+-2.48532,
+6.0
+],
+"x_dir": [
+0.707073,
+-0.006867,
+0.707107
+],
+"y_dir": [
+-0.707073,
+0.006867,
+0.707107
+]
+},
+"name": "F036Sk"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-0.9500000000000001,
+-1.15
+],
+[
+0.9500000000000001,
+-1.15
+],
+[
+0.9500000000000001,
+1.15
+],
+[
+-0.9500000000000001,
+1.15
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": "9 mm",
+"operation": "cut",
+"targets": [
+"Brick"
+],
+"name": "F036"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": {
+"origin": [
+-1.75,
+-2.5,
+6.25
+],
+"x_dir": [
+0.707107,
+0.0,
+0.707107
+],
+"y_dir": [
+-0.707107,
+0.0,
+0.707107
+]
+},
+"name": "F037Sk"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-0.9500000000000001,
+-1.15
+],
+[
+0.9500000000000001,
+-1.15
+],
+[
+0.9500000000000001,
+1.15
+],
+[
+-0.9500000000000001,
+1.15
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": "9 mm",
+"operation": "cut",
+"targets": [
+"Brick"
+],
+"name": "F037"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": {
+"origin": [
+-2.0,
+-2.5,
+6.5
+],
+"x_dir": [
+0.707107,
+0.0,
+0.707107
+],
+"y_dir": [
+-0.707107,
+0.0,
+0.707107
+]
+},
+"name": "F038Sk"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-0.9500000000000001,
+-1.15
+],
+[
+0.9500000000000001,
+-1.15
+],
+[
+0.9500000000000001,
+1.15
+],
+[
+-0.9500000000000001,
+1.15
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": "9 mm",
+"operation": "cut",
+"targets": [
+"Brick"
+],
+"name": "F038"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": {
+"origin": [
+-2.25,
+-2.5,
+6.75
+],
+"x_dir": [
+0.707107,
+0.0,
+0.707107
+],
+"y_dir": [
+-0.707107,
+0.0,
+0.707107
+]
+},
+"name": "F039Sk"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-0.9500000000000001,
+-1.15
+],
+[
+0.9500000000000001,
+-1.15
+],
+[
+0.9500000000000001,
+1.15
+],
+[
+-0.9500000000000001,
+1.15
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": "9 mm",
+"operation": "cut",
+"targets": [
+"Brick"
+],
+"name": "F039"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": {
+"origin": [
+-2.5,
+-2.5,
+7.0
+],
+"x_dir": [
+0.707107,
+0.0,
+0.707107
+],
+"y_dir": [
+-0.707107,
+0.0,
+0.707107
+]
+},
+"name": "F040Sk"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-0.9500000000000001,
+-1.15
+],
+[
+0.9500000000000001,
+-1.15
+],
+[
+0.9500000000000001,
+1.15
+],
+[
+-0.9500000000000001,
+1.15
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": "9 mm",
+"operation": "cut",
+"targets": [
+"Brick"
+],
+"name": "F040"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": {
+"origin": [
+-2.75,
+-2.5,
+7.25
+],
+"x_dir": [
+0.707107,
+0.0,
+0.707107
+],
+"y_dir": [
+-0.707107,
+0.0,
+0.707107
+]
+},
+"name": "F041Sk"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-1.0437500000000002,
+-1.15
+],
+[
+1.0437500000000002,
+-1.15
+],
+[
+1.0437500000000002,
+1.15
+],
+[
+-1.0437500000000002,
+1.15
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": "9 mm",
+"operation": "cut",
+"targets": [
+"Brick"
+],
+"name": "F041"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": {
+"origin": [
+-3.0,
+-2.5,
+7.5
+],
+"x_dir": [
+0.707107,
+0.0,
+0.707107
+],
+"y_dir": [
+-0.707107,
+0.0,
+0.707107
+]
+},
+"name": "F042Sk"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-1.1375000000000002,
+-1.15
+],
+[
+1.1375000000000002,
+-1.15
+],
+[
+1.1375000000000002,
+1.15
+],
+[
+-1.1375000000000002,
+1.15
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": "9 mm",
+"operation": "cut",
+"targets": [
+"Brick"
+],
+"name": "F042"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": {
+"origin": [
+-3.25,
+-2.5,
+7.75
+],
+"x_dir": [
+0.707107,
+0.0,
+0.707107
+],
+"y_dir": [
+-0.707107,
+0.0,
+0.707107
+]
+},
+"name": "F043Sk"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-1.2312500000000002,
+-1.15
+],
+[
+1.2312500000000002,
+-1.15
+],
+[
+1.2312500000000002,
+1.15
+],
+[
+-1.2312500000000002,
+1.15
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": "9 mm",
+"operation": "cut",
+"targets": [
+"Brick"
+],
+"name": "F043"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": {
+"origin": [
+-3.5,
+-2.5,
+8.0
+],
+"x_dir": [
+0.707107,
+0.0,
+0.707107
+],
+"y_dir": [
+-0.707107,
+0.0,
+0.707107
+]
+},
+"name": "F044Sk"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-1.3250000000000002,
+-1.15
+],
+[
+1.3250000000000002,
+-1.15
+],
+[
+1.3250000000000002,
+1.15
+],
+[
+-1.3250000000000002,
+1.15
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": "9 mm",
+"operation": "cut",
+"targets": [
+"Brick"
+],
+"name": "F044"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": {
+"origin": [
+-3.75,
+-2.5,
+8.25
+],
+"x_dir": [
+0.707107,
+0.0,
+0.707107
+],
+"y_dir": [
+-0.707107,
+0.0,
+0.707107
+]
+},
+"name": "F045Sk"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-1.4187500000000002,
+-1.15
+],
+[
+1.4187500000000002,
+-1.15
+],
+[
+1.4187500000000002,
+1.15
+],
+[
+-1.4187500000000002,
+1.15
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": "9 mm",
+"operation": "cut",
+"targets": [
+"Brick"
+],
+"name": "F045"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": {
+"origin": [
+-4.0,
+-2.5,
+8.5
+],
+"x_dir": [
+0.707107,
+0.0,
+0.707107
+],
+"y_dir": [
+-0.707107,
+0.0,
+0.707107
+]
+},
+"name": "F046Sk"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-1.5125000000000002,
+-1.15
+],
+[
+1.5125000000000002,
+-1.15
+],
+[
+1.5125000000000002,
+1.15
+],
+[
+-1.5125000000000002,
+1.15
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": "9 mm",
+"operation": "cut",
+"targets": [
+"Brick"
+],
+"name": "F046"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": {
+"origin": [
+-4.25,
+-2.5,
+8.75
+],
+"x_dir": [
+0.707107,
+0.0,
+0.707107
+],
+"y_dir": [
+-0.707107,
+0.0,
+0.707107
+]
+},
+"name": "F047Sk"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-1.6062500000000002,
+-1.15
+],
+[
+1.6062500000000002,
+-1.15
+],
+[
+1.6062500000000002,
+1.15
+],
+[
+-1.6062500000000002,
+1.15
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": "9 mm",
+"operation": "cut",
+"targets": [
+"Brick"
+],
+"name": "F047"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": {
+"origin": [
+-4.5,
+-2.5,
+9.0
+],
+"x_dir": [
+0.707107,
+0.0,
+0.707107
+],
+"y_dir": [
+-0.707107,
+0.0,
+0.707107
+]
+},
+"name": "F048Sk"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-1.7000000000000002,
+-1.15
+],
+[
+1.7000000000000002,
+-1.15
+],
+[
+1.7000000000000002,
+1.15
+],
+[
+-1.7000000000000002,
+1.15
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": "9 mm",
+"operation": "cut",
+"targets": [
+"Brick"
+],
+"name": "F048"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": {
+"origin": [
+-4.75,
+-2.5,
+9.25
+],
+"x_dir": [
+0.707107,
+0.0,
+0.707107
+],
+"y_dir": [
+-0.707107,
+0.0,
+0.707107
+]
+},
+"name": "F049Sk"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-1.7000000000000002,
+-1.15
+],
+[
+1.7000000000000002,
+-1.15
+],
+[
+1.7000000000000002,
+1.15
+],
+[
+-1.7000000000000002,
+1.15
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": "9 mm",
+"operation": "cut",
+"targets": [
+"Brick"
+],
+"name": "F049"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": {
+"origin": [
+-5.0,
+-2.5,
+9.5
+],
+"x_dir": [
+0.707107,
+0.0,
+0.707107
+],
+"y_dir": [
+-0.707107,
+0.0,
+0.707107
+]
+},
+"name": "F050Sk"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-1.7000000000000002,
+-1.15
+],
+[
+1.7000000000000002,
+-1.15
+],
+[
+1.7000000000000002,
+1.15
+],
+[
+-1.7000000000000002,
+1.15
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": "9 mm",
+"operation": "cut",
+"targets": [
+"Brick"
+],
+"name": "F050"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": {
+"origin": [
+-5.25,
+-2.5,
+9.75
+],
+"x_dir": [
+0.707107,
+0.0,
+0.707107
+],
+"y_dir": [
+-0.707107,
+0.0,
+0.707107
+]
+},
+"name": "F051Sk"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-1.7000000000000002,
+-1.15
+],
+[
+1.7000000000000002,
+-1.15
+],
+[
+1.7000000000000002,
+1.15
+],
+[
+-1.7000000000000002,
+1.15
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": "9 mm",
+"operation": "cut",
+"targets": [
+"Brick"
+],
+"name": "F051"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": {
+"origin": [
+-5.5,
+-2.5,
+10.0
+],
+"x_dir": [
+0.707107,
+0.0,
+0.707107
+],
+"y_dir": [
+-0.707107,
+0.0,
+0.707107
+]
+},
+"name": "F052Sk"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-1.7000000000000002,
+-1.15
+],
+[
+1.7000000000000002,
+-1.15
+],
+[
+1.7000000000000002,
+1.15
+],
+[
+-1.7000000000000002,
+1.15
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": "9 mm",
+"operation": "cut",
+"targets": [
+"Brick"
+],
+"name": "F052"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": {
+"origin": [
+-5.75,
+-2.5,
+10.25
+],
+"x_dir": [
+0.707107,
+0.0,
+0.707107
+],
+"y_dir": [
+-0.707107,
+0.0,
+0.707107
+]
+},
+"name": "F053Sk"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-1.7000000000000002,
+-1.15
+],
+[
+1.7000000000000002,
+-1.15
+],
+[
+1.7000000000000002,
+1.15
+],
+[
+-1.7000000000000002,
+1.15
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": "9 mm",
+"operation": "cut",
+"targets": [
+"Brick"
+],
+"name": "F053"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": {
+"origin": [
+-6.0,
+-2.5,
+10.5
+],
+"x_dir": [
+0.707107,
+0.0,
+0.707107
+],
+"y_dir": [
+-0.707107,
+0.0,
+0.707107
+]
+},
+"name": "F054Sk"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-1.7000000000000002,
+-1.15
+],
+[
+1.7000000000000002,
+-1.15
+],
+[
+1.7000000000000002,
+1.15
+],
+[
+-1.7000000000000002,
+1.15
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": "9 mm",
+"operation": "cut",
+"targets": [
+"Brick"
+],
+"name": "F054"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": {
+"origin": [
+-6.25,
+-2.5,
+10.75
+],
+"x_dir": [
+0.707107,
+0.0,
+0.707107
+],
+"y_dir": [
+-0.707107,
+0.0,
+0.707107
+]
+},
+"name": "F055Sk"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-1.7000000000000002,
+-1.15
+],
+[
+1.7000000000000002,
+-1.15
+],
+[
+1.7000000000000002,
+1.15
+],
+[
+-1.7000000000000002,
+1.15
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": "9 mm",
+"operation": "cut",
+"targets": [
+"Brick"
+],
+"name": "F055"
+}
+},
+{
+"command": "sketch.create",
+"params": {
+"plane": {
+"origin": [
+-6.5,
+-2.5,
+11.0
+],
+"x_dir": [
+0.707107,
+0.0,
+0.707107
+],
+"y_dir": [
+-0.707107,
+0.0,
+0.707107
+]
+},
+"name": "F056Sk"
+}
+},
+{
+"command": "sketch.line",
+"params": {
+"points": [
+[
+-1.7000000000000002,
+-1.15
+],
+[
+1.7000000000000002,
+-1.15
+],
+[
+1.7000000000000002,
+1.15
+],
+[
+-1.7000000000000002,
+1.15
+]
+],
+"closed": true
+}
+},
+{
+"command": "sketch.finish",
+"params": {}
+},
+{
+"command": "solid.extrude",
+"params": {
+"distance": "9 mm",
+"operation": "cut",
+"targets": [
+"Brick"
+],
+"name": "F056"
+}
+},
+{
+"command": "appearance.assign",
+"params": {
+"bodies": [
+"Brick"
+],
+"color": "#c9a24a"
+}
+}
+]
+}

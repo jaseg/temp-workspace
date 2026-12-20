@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Flip-pixel display v2</title>
+<meta name="claude:search" content="Engineering report on a mechanical flip-pixel display: a 3D-printed half-brick pixel with a helical end cam, lever fingers on a carriage behind the display, a printed detent frame, simulations, tolerances and solenoid timing at 0.5 m/s. Figures, renders and tables. Also known as a flip-dot or flip-disc actuator study.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#111318,#e8ebf5);--zone:light-dark(#eef2ff,#141a33);--acc:#1240e0;--line:light-dark(#d5dbef,#28305a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--acc);color:#fff;padding:28px 16px}
+header div,main{max-width:960px;margin:0 auto}
+header h1{font:600 clamp(30px,5vw,46px)/1.05 'Space Grotesk',Inter,sans-serif;margin:0 0 8px}
+header p{margin:0;opacity:.9;max-width:70ch}
+main{padding:8px 16px 64px}
+main>h1{display:none}
+h2{font:600 26px/1.15 'Space Grotesk',Inter,sans-serif;margin:44px 0 12px;padding-top:12px;border-top:2px solid var(--acc)}
+h3{font:600 18px/1.3 Inter,sans-serif;margin:28px 0 8px}
+p,li{max-width:72ch}
+img{display:block;max-width:100%;height:auto;margin:18px 0 6px;border:1px solid var(--line);background:#fff}
+img+em,p>em:only-child{font-size:14px}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:12px 0}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--zone)}
+pre{background:var(--zone);padding:14px;overflow-x:auto;font-size:13.5px;border-left:3px solid var(--acc)}
+code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em;overflow-wrap:anywhere}
+pre code{overflow-wrap:normal}
+strong{color:light-dark(#0b2fae,#9db4ff)}
+:root[data-theme=dark] strong{color:#9db4ff}:root[data-theme=light] strong{color:#0b2fae}
+</style></head><body>
+<header><div><h1>Flip-pixel display v2</h1>
+<p>Half-brick with a helical end cam, lever fingers behind the display, printed detent frame. Targets 16×8×8 bricks and 0.5 m/s.</p></div></header>
+<main>
+<h1>Flip-pixel display v2: half-brick, end cam, lever fingers at 0.5 m/s</h1>
+<h2>The short version</h2>
+<ul>
+<li><strong>The end cam works in simulation, but only with a layout change.</strong> A two-flanked helical channel in the top half of each brick sets and resets it at 0.5 m/s. The motion is guided both ways, and the brick arrives near its stop almost at rest instead of bouncing.</li>
+<li><strong>Your layout needs about 24 fingers per 100 mm of height.</strong> A horizontal line drifts 1 mm along the bricks from one row to the next, so each finger only reaches the cams of about 6 rows in 18. A zero-drift layout (pitch along the row = 2 × row pitch) cuts that to <strong>one finger per pixel row, about 7 per 100 mm</strong>. Ways to get it:</li>
+<li>4 mm end gaps with 16×8×8 bricks</li>
+<li>18×8×8 bricks</li>
+<li>16×7×7 bricks</li>
+</ul>
+<p>It also makes the pixel grid truly horizontal (it is skewed 3° now).
+- <strong>One finger for two rows (top end of one brick, bottom end of the next) doesn't work at 0.5 m/s.</strong> The two turns sit back to back, about 2 mm (4 ms) apart, so a finger can't act on one and skip the other.
+- <strong>Gravity can't hold a triangular half-brick, so a detent does it.</strong> The brick's own weight along the wire presses it onto a printed nub in the frame, and pockets in its lower end hold it at A and B. Within 13.8° of either stop it pulls itself home, which also finishes the last few degrees the cam leaves.
+- <strong>Timing is tight but possible with a boosted solenoid drive.</strong> At 0.5 m/s a horizontal line crosses a row every 28 ms. The finger may enter during a 10–11 ms stretch and must leave within about 6.5 ms. A 24 V boosted drive with fast release (about 6.5 ms in, 6.9 ms out) fits the entry but has no margin on the exit. A plain 12 V drive with a diode (10 ms in, 18 ms out) doesn't fit.
+- <strong>Tolerance budget:</strong> the finger's height must be within −0.6 to +0.45 mm for clean strokes. With the tip allowed to ride up, the stroke still works within about ±2 mm. Depth: −0.5 to +1.25 mm.</p>
+<h2>Frames (your CAD frame)</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>X</td>
+<td>carriage travel, horizontal</td>
+</tr>
+<tr>
+<td>Y</td>
+<td>display normal. The viewer is at −Y, the carriage behind at +Y</td>
+</tr>
+<tr>
+<td>Z</td>
+<td>up</td>
+</tr>
+<tr>
+<td>Brick frame</td>
+<td>s along the wire, (1, 0, 1)/√2. u across the row, up-left, (−1, 0, 1)/√2. w towards the viewer (−Y)</td>
+</tr>
+<tr>
+<td>States</td>
+<td>A shows +w. B (turned +90° about s) shows +u. Only these two faces are ever visible</td>
+</tr>
+<tr>
+<td>Layout</td>
+<td>16×8×8 bricks with 2 mm gaps: row pitch 10, pitch along the row 18, odd rows shifted 9. A horizontal line crosses a row every 14.14 mm of X</td>
+</tr>
+</tbody>
+</table>
+<p>The code is <code>v2/geom2.py</code>. One relation drives everything below: relative to the brick, a horizontally moving finger crosses it at 45°, so it slides along the wire exactly as far as it moves across it. Turning a brick 90° takes about 5–6 mm of that travel. So a usable "end" cam is about half the brick long, not a 2–3 mm feature at the end face.</p>
+<h2>1. Half-brick and frame (<code>v2/brick/</code>)</h2>
+<p><img alt="sections" src="brick_fig_sections.png" /></p>
+<table>
+<thead>
+<tr>
+<th>Section (16×8×8, 0.9 mm walls)</th>
+<th>Mass</th>
+<th>CoM (u, w)</th>
+<th>Hold in A, ×friction at μ 0.35</th>
+<th>Hold in B</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Full square with infill ballast</td>
+<td>0.93 g</td>
+<td>(+0.33, −0.33)</td>
+<td>0.48</td>
+<td>0.48</td>
+</tr>
+<tr>
+<td>Hollow triangle (visible faces only)</td>
+<td>0.49 g</td>
+<td>(+1.06, +1.06)</td>
+<td><strong>−1.6</strong> (pushed out of A)</td>
+<td>1.6</td>
+</tr>
+<tr>
+<td><strong>S5: two visible walls, hub, solid (+u,−w) quadrant</strong></td>
+<td>0.61 g</td>
+<td>(+1.33, +0.10)</td>
+<td>≈ 0 (neutral)</td>
+<td>1.95</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>No half-brick is bistable on gravity alone.</strong> A triangle that keeps both visible faces has its centre of mass in (+u, +w), and gravity then pushes it out of state A. Even the best infill layout reaches only 0.96× friction.</li>
+<li><strong>S5's ballast quadrant</strong> stays inside the 8×8 footprint in both states. It cancels the visible walls' pull out of A.</li>
+<li><strong>Hold: a gravity face-cam detent.</strong> The weight along the wire (about 4 mN) presses each brick's lower end onto a cone nub on the frame rung below it. Two 0.6 mm pockets with 45° flanks hold it at A and B.</li>
+<li>The pockets bottom out 3° past each stop, so the brick always presses into its stop bar.</li>
+<li>Breakaway hold is 23–29 µN·m at μ 0.35. Within 13.8° of a stop the brick pulls itself in.</li>
+<li>There are no springs, and the hold doesn't depend on mass.</li>
+</ul>
+<p><img alt="detent" src="brick_fig_detent.png" /></p>
+<p><strong>Printing</strong>
+- Print the brick standing on its upper end, wire vertical. The visible faces become perimeter walls with a sharp corner.
+- Bore: model Ø1.7 and ream to Ø1.6.</p>
+<p><strong>Frame: one print, face down, no bridges</strong>
+- Front stop bars run in the row gaps.
+- 1.1 mm rungs sit in every gap between bricks along a row. Each one holds the wire in a snap-in notch open to the back and carries the detent nub.
+- Assembly: thread a row's bricks onto the wire, press the wire into the face-down frame, then clamp the ends.
+- The coupon (3×3) shows zero interferences with bricks at 0°, 45°, 90° and in mixed states.</p>
+<p><img alt="coupon" src="brick_render_coupon_mixed_iso.png" /></p>
+<h2>2. End cam (<code>v2/endcam/</code>)</h2>
+<p><img alt="display view" src="endcam_fig1_display_view.png" /></p>
+<p><strong>The cam</strong>
+- A two-flanked helical channel in the top 9 mm of the brick (s = −1 to 8), cut into the never-visible (−u, −w) quadrant. The visible walls and the hub are never cut.
+- The channel is generated by sweeping the finger blade along a smooth (cycloidal) motion law in the brick frame. It funnels open at both mouths.
+- <strong>Finger:</strong> a horizontal blade, 2.0 mm (X) × 1.6 mm (Z), the end of the lever plate. Engaged, its front is at Y = 3, inside the bricks' space as you described. Retracted, it is at Y ≈ 5.2, a 2.2 mm stroke.
+- <strong>Why the finger has to reach in:</strong> anything fixed to a brick must stay inside a 4.75 mm square around its wire, or it hits the neighbouring row as it turns. So the cam can't stick out behind the brick for the finger to catch.
+- <strong>Directions:</strong> carriage +X resets (B→A) and −X sets (A→B), both along the same channel.
+- <strong>Brick already in the target state:</strong> the tip rides over the back of the brick. The tip is pushed back up to 1.8 mm, the brick wobbles by 10° at most, and the detent re-seats it.</p>
+<p><img alt="cam" src="endcam_render_endcam_back.png" /></p>
+<p><em>The SolidCraft model cuts the channel as 57 discrete blade positions, which is why the walls look stepped. A loft or sweep would smooth them.</em></p>
+<p><img alt="strokes" src="endcam_fig4_strokes.png" /></p>
+<p><strong>Simulation:</strong> 3-D, voxels 0.1 mm. The brick turns continuously, at most 4° per 0.04 mm step. The tip gives only backwards, the lever may bend 0.6 mm, and neighbour bricks are included in both states.
+- Set and reset both work, with no tip lift and no contact with neighbours.
+- <strong>Dynamics at 0.5 m/s:</strong> the turn takes 15.6 ms, with peak speed about 220 rad/s and peak torque 0.44 mN·m (about 0.15 N at the tip). The brick ends about 4.5° short of its stop, nearly at rest, and the detent seats it. A brick released at peak speed would coast about 58 rad, which is why both flanks matter.</p>
+<p><img alt="tolerance" src="endcam_fig5_tolerance.png" /></p>
+<p><img alt="dynamics" src="endcam_fig6_dynamics.png" /></p>
+<p><strong>Printing:</strong> the brick prints standing, with the cam end on top. 7.9 % of the cam surface overhangs more than 45° (the channel roof). Slivers thinner than 0.8 mm along the channel edges should be trimmed.</p>
+<p><img alt="print" src="endcam_fig7_print.png" /></p>
+<h2>3. Lever fingers (<code>v2/lever/</code>)</h2>
+<p><img alt="plan" src="lever_fig1_plan_lever.png" /></p>
+<p><img alt="iso" src="lever_fig2_iso_lever.png" /></p>
+<p><strong>The lever</strong>
+- It turns about a vertical pivot on the carriage. A 40 mm arm lies horizontal along X, with a short finger pointing towards the display (−Y).
+- A few degrees of rotation moves the tip almost purely in Y, into or out of the bricks' space. The tip also shifts about 0.4–0.85 mm in X over its stroke. That shift is predictable, so the firmware compensates for it.
+- The solenoid lies flat behind the arm and pushes it at half the tip radius (2:1). A return spring retracts it, so a dead finger stays out.
+- <strong>Stacking:</strong> a flat solenoid is about 12 mm tall. With fingers at 4.2 mm pitch the levers come in 4 groups, each in its own slotted comb on its own pivot wire.
+- <strong>Lever thickness:</strong> at most pitch − 0.6 mm. At 0.5 N, a 2.5 mm PLA arm bends 0.66 mm, a 3.5 mm arm 0.24 mm. At pitches under 4 mm, use FR4 or steel levers.</p>
+<p><img alt="timing" src="lever_fig5_timing_window.png" /></p>
+<table>
+<thead>
+<tr>
+<th>Drive (JF-0530B class, model, not measured)</th>
+<th>Engage</th>
+<th>Release</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>12 V, diode</td>
+<td>10.4 ms</td>
+<td>18.3 ms</td>
+</tr>
+<tr>
+<td>12 V, 24 V TVS clamp</td>
+<td>10.4 ms</td>
+<td>9.3 ms</td>
+</tr>
+<tr>
+<td>24 V boost, TVS, stiffer spring</td>
+<td>6.5 ms</td>
+<td>6.9 ms</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Firing:</strong> fire each coil from the stepper's step count with a per-finger X-offset table, and sweep at constant speed.</li>
+<li><strong>Slack:</strong> calibrated per sweep direction, it costs about ±1 mm of X per edge. Height wobble maps 1:1 into X at the 45° cams.</li>
+</ul>
+<h2>What still conflicts, and what's next</h2>
+<ol>
+<li><strong>Layout (your decision):</strong> keep 16×8×8 with 2 mm gaps (about 24 fingers per 100 mm), or go zero-drift (about 7 per 100 mm)?</li>
+<li><strong>The cam block and the balance quadrant compete.</strong> The cam block (about 590 mm³) sits in the (−u, −w) quadrant, but S5 wants solid mass in (+u, −w). With the detent doing the holding this matters less, but the combined brick needs one more mass check. The cam's end at s = 8 also has to clear the frame rung at s = 8.75–9.85.</li>
+<li><strong>The exit timing has no margin with the best drive.</strong> Options:</li>
+<li>flare the channel's exit mouth wider (more exit window);</li>
+<li>an escapement or latch, where the solenoid only releases and the cam pushes the finger back out;</li>
+<li>a Jacquard-style bar geared to the carriage travel, with the solenoids only setting latches.</li>
+<li><strong>Measure before refining further:</strong> print the brick with its cam, a frame coupon and one lever. Then measure the channel play and friction (they set the ±0.5 mm height window), PLA friction at the nub, and the solenoid's real engage and release times.</li>
+</ol>
+<p>All three studies, their scripts and their CAD (<code>.sc</code> / <code>.step</code>) are under <code>v2/</code>. Each has a detailed <code>findings.md</code>.</p>
+</main></body></html>
