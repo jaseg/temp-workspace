@@ -12,6 +12,7 @@ Run: /root/venv/bin/python v2/endcam3/build_cad.py && /root/venv/bin/solidcraft 
 from __future__ import annotations
 
 import json
+import sys
 
 import numpy as np
 
@@ -25,7 +26,7 @@ def ring(poly, tol=0.004):
     return [[round(float(x), 4), round(float(y), 4)] for x, y in pts]
 
 
-def steps():
+def steps(bore=BORE):
     s = []
     n = int(round(LEN / SLAB))
     for k in range(n):
@@ -34,7 +35,7 @@ def steps():
         nm = f"L{k:03d}"
         s.append({"command": "sketch.create", "params": {"plane": "XY", "offset": f"{z0:.4f} mm", "name": nm + "Sk"}})
         s.append({"command": "sketch.line", "params": {"points": ring(g), "closed": True}})
-        s.append({"command": "sketch.circle.center", "params": {"center": [0, 0], "diameter": BORE}})
+        s.append({"command": "sketch.circle.center", "params": {"center": [0, 0], "diameter": bore}})
         s.append({"command": "sketch.finish", "params": {}})
         p = {"distance": f"{SLAB} mm", "name": nm}
         if k == 0:
@@ -48,6 +49,11 @@ def steps():
 
 
 def main():
+    # `print`: the bore modelled at 1.7 mm, to be reamed to 1.6 (v2/brick findings); the analysis model keeps 1.6
+    if len(sys.argv) > 1 and sys.argv[1] == "print":
+        st = steps(1.7)
+        (HERE.parent / "print" / "brick_v3_print.json").write_text(json.dumps({"commands": st}, indent=0))
+        print(len(st), "steps"); return
     st = steps()
     (HERE / "brick_v3.json").write_text(json.dumps({"commands": st}, indent=0))
     print(len(st), "steps")
