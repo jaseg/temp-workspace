@@ -27,8 +27,8 @@ for r,(fn,lab) in enumerate((('/tmp/plain.gcode','plain 15 %'),('/tmp/bistable.g
         for t,S in segs(fn,Z).items():
             ax.add_collection(LineCollection(S,colors=col.get(t,'k'),lw=2.2 if 'erimeter' in t else 1.4,label=t))
         if r==1:
-            ax.add_patch(Rectangle((0,-4.8),4.8,4.8,fc='#1240e0',alpha=.07,ec='#1240e0',ls='--'))
-            ax.add_patch(Rectangle((-4.8,0),4.8,4.8,fc='#999',alpha=.07,ec='#666',ls='--'))
+            ax.add_patch(Rectangle((-2,-4.8),6.8,5.3,fc='#1240e0',alpha=.07,ec='#1240e0',ls='--'))
+            ax.add_patch(Rectangle((-4.8,0.5),9.6,4.3,fc='#999',alpha=.07,ec='#666',ls='--'))
         ax.set_xlim(-5,4.5);ax.set_ylim(-5,4.5);ax.set_aspect('equal');ax.set_xticks([]);ax.set_yticks([])
         ax.set_title(f"{lab}, layer at Z {Z:.2f} mm (s = {Z-8:+.1f})",fontsize=9)
 axs[0][0].legend(fontsize=7,loc='lower right')

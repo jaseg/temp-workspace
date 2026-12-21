@@ -19,6 +19,7 @@ import numpy as np
 from cam3 import BORE, HERE, LEN, PP, section
 
 SLAB = 0.2
+CHAMFER = 0.5        # 45 deg lead-in chamfer at both ends of the wire bore (mm, radial = axial)
 
 
 def ring(poly, tol=0.004):
@@ -32,10 +33,12 @@ def steps(bore=BORE):
     for k in range(n):
         z0 = -LEN / 2 + k * SLAB
         g = section(z0 + SLAB / 2, PP)
+        d_end = min(z0 + LEN / 2, LEN / 2 - (z0 + SLAB))          # distance of the slab from the nearer end face
+        dia = bore + 2 * max(0.0, CHAMFER - d_end - SLAB / 2)    # chamfer sampled at the slab's mid-height
         nm = f"L{k:03d}"
         s.append({"command": "sketch.create", "params": {"plane": "XY", "offset": f"{z0:.4f} mm", "name": nm + "Sk"}})
         s.append({"command": "sketch.line", "params": {"points": ring(g), "closed": True}})
-        s.append({"command": "sketch.circle.center", "params": {"center": [0, 0], "diameter": bore}})
+        s.append({"command": "sketch.circle.center", "params": {"center": [0, 0], "diameter": round(dia, 4)}})
         s.append({"command": "sketch.finish", "params": {}})
         p = {"distance": f"{SLAB} mm", "name": nm}
         if k == 0:

@@ -70,7 +70,7 @@ This replaces the v2 end cam (`endcam2/`, kept for reference). What changed, and
 | Motion law | cycloid over 4 mm of u | **dθ/du capped at 0.35 rad/mm** (sine ramps), 5.69 mm of u |
 | Worst groove wall overhang, printed standing | ~73° | **≤ 45°**, no unsupported layer in either print direction |
 | Turn-to-bypass merge | knife edge (the sharp corner you saw) | **rounded, no wall thinner than 0.9 mm** (two perimeters) |
-| Mass (2 perimeters, 15 % infill) | 0.78 g | 0.73 g (0.80 g with the CoM modifiers below) |
+| Mass (2 perimeters, 15 % infill) | 0.78 g | 0.73 g (0.81 g with the CoM modifiers below) |
 | Turn time / peak pin force | 11.3 ms / 0.38 N | 16.1 ms / 0.13 N |
 | Finger extend / retract windows at 0.5 m/s | 15.6 ms each | 10.8 ms each (24 V lever needs 6.5 / 6.9 ms) |
 
@@ -113,10 +113,9 @@ The outline is one prism from end to end, symmetric about the body diagonal: the
 | Print setting | Mass | CoM (u′, w′) | J |
 |---|---|---|---|
 | uniform 15 % | 0.73 g | (+0.11, +0.11) | 8.1 g·mm² |
-| + 100 % modifier box in the (+u′, −w′) corner | 0.77 g | (+0.23, −0.01) | 8.5 g·mm² |
-| + 100 % in (+u′, −w′) and 0 % in (−u′, +w′) quadrants | 0.80 g | (+0.33, −0.09) | 8.6 g·mm² |
+| + 100 % in the back (u′ > −2, w′ < 0.5) and 0 % in the front (w′ > 0.5) | 0.81 g (sliced) | (+0.28, −0.29) | 8.6 g·mm² |
 
-The symmetric wedge puts the CoM on the diagonal, so on its own it leans out of A. Two slicer modifier boxes move it into the (+u′, −w′) quadrant, which leans into both stops. Gravity hold is still small (0.5 µN·m in A, 1.8 µN·m in B), so the detent from section 1 still does the holding. Its pockets on the lower end face must sit clear of the bottom groove mouth, which is in the hidden corner.
+The symmetric wedge puts the CoM on the diagonal, so on its own it leans out of A. Two slicer modifier boxes move it onto the anti-diagonal, so both states lean into their stops equally: 1.6 µN·m each, checked by slicing in PrusaSlicer (`v2/print/`, which has the 3MF). That is still small, so the detent from section 1 still does the holding. Its pockets on the lower end face must sit clear of the bottom groove mouth, which is in the hidden corner. The wire bore has a 0.5 mm × 45° lead-in chamfer at both ends.
 
 ![law and timing](endcam3/fig4_law_timing.png)
 

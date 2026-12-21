@@ -3,11 +3,11 @@
 The brick stands on its bottom end (s = -8 on the bed; the analysis found no unsupported layer either way up), so the
 bed's X, Y are the brick's u', w' (state A: +w' is the A face, +u' the B face) and Z is along the wire.
 
-Modifiers (as in endcam3/analysis.py, "quadrants_100_0"): two box volumes the full height of the brick
-  dense: u' in [0, 4.8], w' in [-4.8, 0], 100 % infill (behind the B face, away from the A face)
-  void:  u' in [-4.8, 0], w' in [0, 4.8],   0 % infill (behind the A face, away from the B face)
-They only change the sparse infill; perimeters and top/bottom skins are as set on the object. Result (model):
-0.80 g, CoM (+0.33, -0.09) mm vs 0.73 g, CoM (+0.11, +0.11) plain.
+Modifiers, chosen for equal gravity hold in A and B (grid search over box layouts on the endcam3 mass model):
+  dense: u' in [-2, 4.8], w' in [-4.8, 0.5], 100 % infill (the back half, minus the far cam corner)
+  void:  w' in [0.5, 4.8], all u',           0 % infill (the front half, behind the A face)
+They only change the sparse infill; perimeters and top/bottom skins are as set on the object.
+Hold = CoM offset x weight component across the wire: A needs CoM w' < 0, B needs CoM u' > 0.
 
 Object settings are stored on the object, so they hold on any printer profile: 2 perimeters 0.45 mm wide, 15 %
 infill, 3 top / 3 bottom layers (0.6 mm at 0.2 mm layers), 3 mm brim, and solid_infill_below_area 0 (the default 70 mm² turns every layer of this small part solid).
@@ -36,8 +36,8 @@ OBJECT_SETTINGS = {
     "solid_infill_below_area": "0",   # default 70 mm² would make every layer (54 mm²) solid
 }
 MODIFIERS = [
-    ("dense (+u', -w') 100 %", (0.0, -4.8), (4.8, 0.0), "100%"),
-    ("void (-u', +w') 0 %", (-4.8, 0.0), (0.0, 4.8), "0%"),
+    ("dense back, u from -2, w below 0.5, 100 %", (-2.0, -4.8), (4.8, 0.5), "100%"),
+    ("void front, w above 0.5, 0 %", (-4.8, 0.5), (4.8, 4.8), "0%"),
 ]
 Z0, Z1 = -8.2, 8.2
 

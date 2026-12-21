@@ -174,7 +174,7 @@ strong{color:light-dark(#0b2fae,#9db4ff)}
 <tr>
 <td>Mass (2 perimeters, 15 % infill)</td>
 <td>0.78 g</td>
-<td>0.73 g (0.80 g with the CoM modifiers below)</td>
+<td>0.73 g (0.81 g with the CoM modifiers below)</td>
 </tr>
 <tr>
 <td>Turn time / peak pin force</td>
@@ -238,20 +238,14 @@ strong{color:light-dark(#0b2fae,#9db4ff)}
 <td>8.1 g·mm²</td>
 </tr>
 <tr>
-<td>+ 100 % modifier box in the (+u′, −w′) corner</td>
-<td>0.77 g</td>
-<td>(+0.23, −0.01)</td>
-<td>8.5 g·mm²</td>
-</tr>
-<tr>
-<td>+ 100 % in (+u′, −w′) and 0 % in (−u′, +w′) quadrants</td>
-<td>0.80 g</td>
-<td>(+0.33, −0.09)</td>
+<td>+ 100 % in the back (u′ &gt; −2, w′ &lt; 0.5) and 0 % in the front (w′ &gt; 0.5)</td>
+<td>0.81 g (sliced)</td>
+<td>(+0.28, −0.29)</td>
 <td>8.6 g·mm²</td>
 </tr>
 </tbody>
 </table>
-<p>The symmetric wedge puts the CoM on the diagonal, so on its own it leans out of A. Two slicer modifier boxes move it into the (+u′, −w′) quadrant, which leans into both stops. Gravity hold is still small (0.5 µN·m in A, 1.8 µN·m in B), so the detent from section 1 still does the holding. Its pockets on the lower end face must sit clear of the bottom groove mouth, which is in the hidden corner.</p>
+<p>The symmetric wedge puts the CoM on the diagonal, so on its own it leans out of A. Two slicer modifier boxes move it onto the anti-diagonal, so both states lean into their stops equally: 1.6 µN·m each, checked by slicing in PrusaSlicer (<code>v2/print/</code>, which has the 3MF). That is still small, so the detent from section 1 still does the holding. Its pockets on the lower end face must sit clear of the bottom groove mouth, which is in the hidden corner. The wire bore has a 0.5 mm × 45° lead-in chamfer at both ends.</p>
 <p><img alt="law and timing" src="endcam3_fig4_law_timing.png" /></p>
 <p><strong>Other checks</strong> (<code>endcam3/analysis.py</code>, <code>results.json</code>): the pin clears the brick at all 9 combinations of finger height ±0.4 mm and depth ±0.3 mm along the whole stroke, for bricks starting in A and in B. The brick reaches 4.7 mm behind the hinge at rest and 5.4 mm mid-turn, as before.</p>
 <h2>3. Lever fingers (<code>v2/lever/</code>)</h2>
